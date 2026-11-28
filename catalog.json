@@ -54,6 +54,57 @@
     },
     {
       "schemaVersion": 3,
+      "id": "standalone-JKXR",
+      "name": "JKXR (Jedi Outcast & Jedi Academy VR)",
+      "version": "1.2.0.1",
+      "author": "LibreHaptics / Team Beef",
+      "description": "Modified OpenJK VR engine (JKXR for Jedi Outcast & Jedi Academy) with native LibreHaptics ABI v1.1 support (Ghoul2 3D anatomical damage, ShieldBreak, full lightsaber combat including dual-saber & blaster deflection, complete Star Wars arsenal with charge & 2H recoil, all Jedi/Sith Force powers, 3D explosions, dynamic heartbeat, and .lhfx overrides).",
+      "protocols": [
+        "LH Native"
+      ],
+      "categories": [
+        "standalone"
+      ],
+      "targets": {
+        "standalone": {
+          "androidPackageName": "com.drbeef.jkxr",
+          "launchAfterInstall": true,
+          "detection": {
+            "matchMode": "all",
+            "versionSource": "auto",
+            "rules": [
+              {
+                "type": "apk",
+                "packageName": "com.drbeef.jkxr"
+              }
+            ]
+          },
+          "install": {
+            "steps": [
+              {
+                "kind": "apk",
+                "fileName": "JKXR-1.2.0.1-arm64.apk",
+                "assetPattern": "JKXR-*-arm64.apk",
+                "downloadUrl": "https://github.com/LibreHaptics/standalone-JKXR/releases/download/v1.2.0.1/JKXR-1.2.0.1-arm64.apk",
+                "sha256": "e5228aef113db4afbc6f6de713690344664d51760aad4ea9803016449079cf92",
+                "requiresUninstallOnSignatureMismatch": true,
+                "version": "1.2.0.1"
+              }
+            ]
+          },
+          "uninstall": {
+            "uninstallApk": true,
+            "removeLocalPack": true,
+            "deleteTrackedFiles": true,
+            "preservePaths": [
+              "/sdcard/JKXR"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "schemaVersion": 3,
       "id": "standalone-Lambda1VR",
       "name": "Lambda1VR (Half-Life VR)",
       "version": "1.7.4.2",
