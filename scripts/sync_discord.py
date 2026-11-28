@@ -116,14 +116,13 @@ def build_embed_body(games: list[dict[str, Any]]) -> dict[str, Any]:
         embed["description"] = header + "\n\n*No published releases indexed yet.*"
         return embed
 
-    # Up to 20 games: rich per-game fields; >20 games: compact bullet list (respects Discord's 25-field / 6000-char limits)
-    if count <= 20:
+    # Up to 25 games: per-game fields; >25 games: compact bullet list (Discord limit: 25 fields / 6000 chars)
+    if count <= 25:
         embed["description"] = header
         fields: list[dict[str, Any]] = []
         for g in games:
             name = str(g.get("name") or g.get("id") or "Unknown").strip()
             version = str(g.get("version") or "1.0.0").strip().lstrip("vV")
-            desc = truncate(str(g.get("description") or "Native LibreHaptics integration."), 260)
             protocols = ", ".join(g.get("protocols") or ["LH Native"])
             repo_url, release_url = extract_repo_links(g)
 
@@ -131,7 +130,7 @@ def build_embed_body(games: list[dict[str, Any]]) -> dict[str, Any]:
             if release_url:
                 links.append(f"[Release v{version}]({release_url})")
 
-            value = f"{desc}\n`{protocols}`  •  " + "  •  ".join(links)
+            value = f"`{protocols}`  •  " + "  •  ".join(links)
             fields.append(
                 {
                     "name": f"▸ {name}  —  v{version}",
