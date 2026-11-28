@@ -15,6 +15,11 @@
       "repo": "LibreHaptics/standalone-PreyVR",
       "branch": "librehaptics",
       "manifestPath": "librehaptics-mod.json"
+    },
+    {
+      "repo": "LibreHaptics/standalone-JKXR",
+      "branch": "librehaptics",
+      "manifestPath": "librehaptics-mod.json"
     }
   ],
   "packRepositories": [
