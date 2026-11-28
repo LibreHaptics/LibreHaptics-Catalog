@@ -20,6 +20,11 @@
       "repo": "LibreHaptics/standalone-JKXR",
       "branch": "librehaptics",
       "manifestPath": "librehaptics-mod.json"
+    },
+    {
+      "repo": "LibreHaptics/standalone-CSVR",
+      "branch": "librehaptics",
+      "manifestPath": "librehaptics-mod.json"
     }
   ],
   "packRepositories": [
