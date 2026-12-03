@@ -25,6 +25,11 @@
       "repo": "LibreHaptics/standalone-CSVR",
       "branch": "librehaptics",
       "manifestPath": "librehaptics-mod.json"
+    },
+    {
+      "repo": "LibreHaptics/mod-BladeAndSorcery",
+      "branch": "main",
+      "manifestPath": "librehaptics-mod.json"
     }
   ],
   "packRepositories": [
