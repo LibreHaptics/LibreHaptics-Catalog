@@ -127,6 +127,175 @@
     },
     {
       "schemaVersion": 3,
+      "id": "mod-Minecraft",
+      "name": "Minecraft (QuestCraft / Vivecraft / Fabric)",
+      "version": "1.1.0",
+      "author": "LibreHaptics",
+      "description": "Official multi-version, cross-platform LibreHaptics ABI v1.1 + LHFX v1.1 Fabric client mod for QuestCraft (Meta Quest Standalone), PCVR Vivecraft, and PC Flat Minecraft (1.20.1–1.21.11). Streams 64-byte UDP telemetry with 3D unit-cylinder directional damage, weapon & shield haptics, explosions, weather, VR trackers (bow, climb, backpack, row, teleport), dynamic heartbeat, and deterministic FNV-1a effect_hash overrides.",
+      "protocols": [
+        "LH Native"
+      ],
+      "categories": [
+        "standalone",
+        "pcvr",
+        "pc"
+      ],
+      "targets": {
+        "standalone": {
+          "androidPackageName": "com.qcxr.qcxr",
+          "launchAfterInstall": true,
+          "detection": {
+            "matchMode": "all",
+            "versionSource": "file_name",
+            "rules": [
+              {
+                "type": "apk",
+                "packageName": "com.qcxr.qcxr"
+              },
+              {
+                "type": "file_prefix",
+                "path": "/sdcard/Android/data/com.qcxr.qcxr/files/instances/1.21.4/mods",
+                "safRelativeSubPath": "mods",
+                "prefix": "librehaptics-minecraft-",
+                "extension": ".jar",
+                "versionRegex": "librehaptics-minecraft-([0-9]+\\.[0-9]+(?:\\.[0-9]+)?)"
+              }
+            ]
+          },
+          "install": {
+            "steps": [
+              {
+                "kind": "mod_file",
+                "fileName": "librehaptics-minecraft-1.1.0+mc1.21.4.jar",
+                "assetPattern": "librehaptics-minecraft-*+mc1.21.4.jar",
+                "targetPath": "/sdcard/Android/data/com.qcxr.qcxr/files/instances/1.21.4/mods",
+                "safRelativeSubPath": "mods",
+                "requiresSaf": true,
+                "replacePrefix": "librehaptics-minecraft-",
+                "writeVersionMarker": true,
+                "downloadUrl": "https://github.com/LibreHaptics/mod-Minecraft/releases/download/v1.1.0/librehaptics-minecraft-1.1.0%2Bmc1.21.4.jar",
+                "sha256": "571151f47e5bce2b3dd4d0acc0d0f9b1e98a212a8273e1bd518ad065316c86f3",
+                "version": "1.1.0"
+              }
+            ]
+          },
+          "uninstall": {
+            "uninstallApk": false,
+            "removeLocalPack": true,
+            "deleteTrackedFiles": true,
+            "deletePrefixes": [
+              {
+                "path": "/sdcard/Android/data/com.qcxr.qcxr/files/instances/1.21.4/mods",
+                "safRelativeSubPath": "mods",
+                "prefix": "librehaptics-minecraft-"
+              },
+              {
+                "path": "/sdcard/Android/data/com.qcxr.qcxr/files/instances/1.21.4/mods",
+                "safRelativeSubPath": "mods",
+                "prefix": "librehaptics-questcraft-"
+              }
+            ],
+            "preservePaths": [
+              "/sdcard/Android/data/com.qcxr.qcxr/files/instances/1.21.4/saves"
+            ]
+          }
+        },
+        "pcvr": {
+          "note": "Default step installs the Minecraft 1.21.4 Fabric + Vivecraft JAR. Matching JARs for 1.20.1, 1.20.4, 1.21.1, 1.21.4, 1.21.5, 1.21.8, and 1.21.11 are published alongside it in every GitHub Release.",
+          "detection": {
+            "matchMode": "all",
+            "versionSource": "file_name",
+            "rules": [
+              {
+                "type": "file_prefix",
+                "path": "mods",
+                "prefix": "librehaptics-minecraft-",
+                "extension": ".jar",
+                "versionRegex": "librehaptics-minecraft-([0-9]+\\.[0-9]+(?:\\.[0-9]+)?)"
+              }
+            ]
+          },
+          "install": {
+            "steps": [
+              {
+                "kind": "mod_file",
+                "fileName": "librehaptics-minecraft-1.1.0+mc1.21.4.jar",
+                "assetPattern": "librehaptics-minecraft-*+mc1.21.4.jar",
+                "targetPath": "mods",
+                "replacePrefix": "librehaptics-minecraft-",
+                "writeVersionMarker": true,
+                "downloadUrl": "https://github.com/LibreHaptics/mod-Minecraft/releases/download/v1.1.0/librehaptics-minecraft-1.1.0%2Bmc1.21.4.jar",
+                "sha256": "571151f47e5bce2b3dd4d0acc0d0f9b1e98a212a8273e1bd518ad065316c86f3",
+                "version": "1.1.0"
+              }
+            ]
+          },
+          "uninstall": {
+            "uninstallApk": false,
+            "removeLocalPack": true,
+            "deleteTrackedFiles": true,
+            "deletePrefixes": [
+              {
+                "path": "mods",
+                "prefix": "librehaptics-minecraft-"
+              },
+              {
+                "path": "mods",
+                "prefix": "librehaptics-questcraft-"
+              }
+            ]
+          }
+        },
+        "pc": {
+          "note": "PC Flat mode (Minecraft Java + Fabric, Vivecraft optional — automatic flatscreen fallback). Default step installs the 1.21.4 JAR; matching JARs for 1.20.1, 1.20.4, 1.21.1, 1.21.4, 1.21.5, 1.21.8, and 1.21.11 are attached to every GitHub Release.",
+          "detection": {
+            "matchMode": "all",
+            "versionSource": "file_name",
+            "rules": [
+              {
+                "type": "file_prefix",
+                "path": "mods",
+                "prefix": "librehaptics-minecraft-",
+                "extension": ".jar",
+                "versionRegex": "librehaptics-minecraft-([0-9]+\\.[0-9]+(?:\\.[0-9]+)?)"
+              }
+            ]
+          },
+          "install": {
+            "steps": [
+              {
+                "kind": "mod_file",
+                "fileName": "librehaptics-minecraft-1.1.0+mc1.21.4.jar",
+                "assetPattern": "librehaptics-minecraft-*+mc1.21.4.jar",
+                "targetPath": "mods",
+                "replacePrefix": "librehaptics-minecraft-",
+                "writeVersionMarker": true,
+                "downloadUrl": "https://github.com/LibreHaptics/mod-Minecraft/releases/download/v1.1.0/librehaptics-minecraft-1.1.0%2Bmc1.21.4.jar",
+                "sha256": "571151f47e5bce2b3dd4d0acc0d0f9b1e98a212a8273e1bd518ad065316c86f3",
+                "version": "1.1.0"
+              }
+            ]
+          },
+          "uninstall": {
+            "uninstallApk": false,
+            "removeLocalPack": true,
+            "deleteTrackedFiles": true,
+            "deletePrefixes": [
+              {
+                "path": "mods",
+                "prefix": "librehaptics-minecraft-"
+              },
+              {
+                "path": "mods",
+                "prefix": "librehaptics-questcraft-"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "schemaVersion": 3,
       "id": "standalone-CSVR",
       "name": "CSVR (Counter-Strike 1.6 VR)",
       "version": "1.0.7.1",
