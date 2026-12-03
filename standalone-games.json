@@ -5,7 +5,7 @@
       "schemaVersion": 3,
       "id": "mod-BladeAndSorcery",
       "name": "Blade & Sorcery (Nomad / PCVR)",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "author": "LibreHaptics",
       "description": "Official clean-room LibreHaptics ABI v1.1 + LHFX v1.1 script mod for Blade & Sorcery 1.0 / 1.1 Rakta (single self-contained DLL for Meta Quest Nomad Scripting 2.0 and Steam/Oculus PCVR). Features 3D anatomical unit-cylinder damage & piercing exit, melee/metal/parry/shield/dismember/unstick combat, archery draw & release, Fire/Lightning/Gravity/modded magic + Spell Merge + Telekinesis + Imbue, 4 physical holster slots, dynamic low-HP heartbeat, Focus slow-motion, landing & water/underwater haptics, and full in-game VR Mod Options.",
       "protocols": [
@@ -21,65 +21,24 @@
           "launchAfterInstall": true,
           "detection": {
             "matchMode": "all",
-            "versionSource": "version_file",
+            "versionSource": "auto",
             "rules": [
               {
                 "type": "apk",
                 "packageName": "com.Warpfrog.BladeAndSorcery"
-              },
-              {
-                "type": "version_file",
-                "path": "/sdcard/Android/data/com.Warpfrog.BladeAndSorcery/files/Mods/LibreHaptics",
-                "safRelativeSubPath": "Mods/LibreHaptics",
-                "fileName": "manifest.json",
-                "jsonProperty": "ModVersion"
-              },
-              {
-                "type": "file",
-                "path": "/sdcard/Android/data/com.Warpfrog.BladeAndSorcery/files/Mods/LibreHaptics",
-                "safRelativeSubPath": "Mods/LibreHaptics",
-                "fileName": "LibreHapticsBladeAndSorcery.dll"
               }
             ]
           },
           "install": {
-            "steps": [
-              {
-                "kind": "mod_zip",
-                "fileName": "LibreHaptics-BladeAndSorcery-1.0.0.zip",
-                "assetPattern": "LibreHaptics-BladeAndSorcery-*.zip",
-                "targetPath": "/sdcard/Android/data/com.Warpfrog.BladeAndSorcery/files/Mods",
-                "safRelativeSubPath": "Mods",
-                "requiresSaf": true,
-                "writeVersionMarker": true,
-                "downloadUrl": "https://github.com/LibreHaptics/mod-BladeAndSorcery/releases/download/v1.0.0/LibreHaptics-BladeAndSorcery-1.0.0.zip",
-                "sha256": "cd0e0b6f02c2211b8019299c676aed9a3c78ee0efddce54b5cae8badae52cd5e",
-                "version": "1.0.0"
-              }
-            ]
+            "mode": "in_game_mod_manager",
+            "badge": "IN-GAME MOD",
+            "instructions": "Open Blade & Sorcery: Nomad -> Mods -> search for \"LibreHaptics\" and install it directly inside the game.",
+            "steps": []
           },
           "uninstall": {
             "uninstallApk": false,
             "removeLocalPack": true,
-            "deleteTrackedFiles": true,
-            "deleteFiles": [
-              {
-                "path": "/sdcard/Android/data/com.Warpfrog.BladeAndSorcery/files/Mods/LibreHaptics",
-                "safRelativeSubPath": "Mods/LibreHaptics",
-                "fileName": "manifest.json"
-              },
-              {
-                "path": "/sdcard/Android/data/com.Warpfrog.BladeAndSorcery/files/Mods/LibreHaptics",
-                "safRelativeSubPath": "Mods/LibreHaptics",
-                "fileName": "LibreHapticsBladeAndSorcery.dll"
-              }
-            ],
-            "deleteFolders": [
-              "/sdcard/Android/data/com.Warpfrog.BladeAndSorcery/files/Mods/LibreHaptics"
-            ],
-            "preservePaths": [
-              "/sdcard/Android/data/com.Warpfrog.BladeAndSorcery/files/Saves"
-            ]
+            "deleteTrackedFiles": false
           }
         },
         "pcvr": {
@@ -104,13 +63,13 @@
             "steps": [
               {
                 "kind": "mod_zip",
-                "fileName": "LibreHaptics-BladeAndSorcery-1.0.0.zip",
+                "fileName": "LibreHaptics-BladeAndSorcery-1.1.0.zip",
                 "assetPattern": "LibreHaptics-BladeAndSorcery-*.zip",
                 "targetPath": "BladeAndSorcery_Data/StreamingAssets/Mods",
                 "writeVersionMarker": true,
-                "downloadUrl": "https://github.com/LibreHaptics/mod-BladeAndSorcery/releases/download/v1.0.0/LibreHaptics-BladeAndSorcery-1.0.0.zip",
-                "sha256": "cd0e0b6f02c2211b8019299c676aed9a3c78ee0efddce54b5cae8badae52cd5e",
-                "version": "1.0.0"
+                "downloadUrl": "https://github.com/LibreHaptics/mod-BladeAndSorcery/releases/download/v1.1.0/LibreHaptics-BladeAndSorcery-1.1.0.zip",
+                "sha256": "2aa5ca5772afd54324922a568bda4e17d5b641e50d257e4b086a99048935eff2",
+                "version": "1.1.0"
               }
             ]
           },
