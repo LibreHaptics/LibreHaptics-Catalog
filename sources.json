@@ -30,6 +30,11 @@
       "repo": "LibreHaptics/mod-BladeAndSorcery",
       "branch": "main",
       "manifestPath": "librehaptics-mod.json"
+    },
+    {
+      "repo": "LibreHaptics/mod-Minecraft",
+      "branch": "main",
+      "manifestPath": "librehaptics-mod.json"
     }
   ],
   "packRepositories": [
