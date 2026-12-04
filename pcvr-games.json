@@ -7,7 +7,7 @@
       "name": "Blade & Sorcery (Nomad / PCVR)",
       "version": "1.1.0",
       "author": "LibreHaptics",
-      "description": "Official clean-room LibreHaptics ABI v1.1 + LHFX v1.1 script mod for Blade & Sorcery 1.0 / 1.1 Rakta (single self-contained DLL for Meta Quest Nomad Scripting 2.0 and Steam/Oculus PCVR). Features 3D anatomical unit-cylinder damage & piercing exit, melee/metal/parry/shield/dismember/unstick combat, archery draw & release, Fire/Lightning/Gravity/modded magic + Spell Merge + Telekinesis + Imbue, 4 physical holster slots, dynamic low-HP heartbeat, Focus slow-motion, landing & water/underwater haptics, and full in-game VR Mod Options.",
+      "description": "Full-body haptics for Blade & Sorcery (Nomad & PCVR). Feel directional hits and stabs, blade clashes, parries, bow draw, spells and telekinesis, holstering, low-health heartbeat, Focus, and swimming — with in-game Mod Options.",
       "protocols": [
         "LH Native"
       ],
@@ -90,7 +90,7 @@
       "name": "Minecraft (QuestCraft / Vivecraft / Fabric)",
       "version": "1.1.0",
       "author": "LibreHaptics",
-      "description": "Official multi-version, cross-platform LibreHaptics ABI v1.1 + LHFX v1.1 Fabric client mod for QuestCraft (Meta Quest Standalone), PCVR Vivecraft, and PC Flat Minecraft (1.20.1–1.21.11). Streams 64-byte UDP telemetry with 3D unit-cylinder directional damage, weapon & shield haptics, explosions, weather, VR trackers (bow, climb, backpack, row, teleport), dynamic heartbeat, and deterministic FNV-1a effect_hash overrides.",
+      "description": "Full-body haptics for Minecraft 1.20.1–1.21.11 on QuestCraft, PCVR Vivecraft, and desktop Fabric. Feel directional damage, combat and shield blocks, bow draw, climbing, rowing, explosions, weather, and low-health heartbeat.",
       "protocols": [
         "LH Native"
       ],

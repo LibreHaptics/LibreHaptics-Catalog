@@ -7,7 +7,7 @@
       "name": "Blade & Sorcery (Nomad / PCVR)",
       "version": "1.1.0",
       "author": "LibreHaptics",
-      "description": "Official clean-room LibreHaptics ABI v1.1 + LHFX v1.1 script mod for Blade & Sorcery 1.0 / 1.1 Rakta (single self-contained DLL for Meta Quest Nomad Scripting 2.0 and Steam/Oculus PCVR). Features 3D anatomical unit-cylinder damage & piercing exit, melee/metal/parry/shield/dismember/unstick combat, archery draw & release, Fire/Lightning/Gravity/modded magic + Spell Merge + Telekinesis + Imbue, 4 physical holster slots, dynamic low-HP heartbeat, Focus slow-motion, landing & water/underwater haptics, and full in-game VR Mod Options.",
+      "description": "Full-body haptics for Blade & Sorcery (Nomad & PCVR). Feel directional hits and stabs, blade clashes, parries, bow draw, spells and telekinesis, holstering, low-health heartbeat, Focus, and swimming — with in-game Mod Options.",
       "protocols": [
         "LH Native"
       ],
@@ -90,7 +90,7 @@
       "name": "Minecraft (QuestCraft / Vivecraft / Fabric)",
       "version": "1.1.0",
       "author": "LibreHaptics",
-      "description": "Official multi-version, cross-platform LibreHaptics ABI v1.1 + LHFX v1.1 Fabric client mod for QuestCraft (Meta Quest Standalone), PCVR Vivecraft, and PC Flat Minecraft (1.20.1–1.21.11). Streams 64-byte UDP telemetry with 3D unit-cylinder directional damage, weapon & shield haptics, explosions, weather, VR trackers (bow, climb, backpack, row, teleport), dynamic heartbeat, and deterministic FNV-1a effect_hash overrides.",
+      "description": "Full-body haptics for Minecraft 1.20.1–1.21.11 on QuestCraft, PCVR Vivecraft, and desktop Fabric. Feel directional damage, combat and shield blocks, bow draw, climbing, rowing, explosions, weather, and low-health heartbeat.",
       "protocols": [
         "LH Native"
       ],
@@ -259,7 +259,7 @@
       "name": "CSVR (Counter-Strike 1.6 VR)",
       "version": "1.0.7.1",
       "author": "LibreHaptics / Team Beef",
-      "description": "Modified Counter-Strike 1.6 VR client (CSVR) with native LibreHaptics ABI v1.1 support in libclient.so (works offline with YAPB bots and on online CS 1.6 servers: 3D directional damage, Kevlar/Helmet & KevlarBreak, headshots, Flashbang head concussion, full 27-weapon CS 1.6 arsenal with Dual Elites L/R alternation and USP/M4A1 silencer profiles, 3D explosions, C4 plant/defuse/beep, dynamic heartbeat, and .lhfx overrides).",
+      "description": "Counter-Strike 1.6 VR with full-body haptics, playable offline with bots and online. Feel directional hits, armor breaks, headshots, flashbangs, recoil across the full arsenal, explosions, C4 planting/defusing, and low-health heartbeat.",
       "protocols": [
         "LH Native"
       ],
@@ -300,7 +300,11 @@
             "preservePaths": [
               "/sdcard/xash"
             ]
-          }
+          },
+          "requiredGameDataPaths": [
+            "/sdcard/xash/valve",
+            "/sdcard/xash/cstrike"
+          ]
         }
       }
     },
@@ -310,7 +314,7 @@
       "name": "Doom3Quest (Doom 3 VR)",
       "version": "1.4.8.2",
       "author": "LibreHaptics / Team Beef",
-      "description": "Modified idTech 4 VR engine (Doom3Quest) with native LibreHaptics ABI v1.1 support (full Doom 3 & RoE arsenal recoil, 3D directional damage, explosions, Mars oxygen, dynamic heartbeat, PDA, and .lhfx overrides).",
+      "description": "Doom 3 VR with full-body haptics for the base game and Resurrection of Evil. Feel weapon recoil, directional damage, explosions, Mars low-oxygen tension, PDA cues, and low-health heartbeat.",
       "protocols": [
         "LH Native"
       ],
@@ -361,7 +365,7 @@
       "name": "JKXR (Jedi Outcast & Jedi Academy VR)",
       "version": "1.2.0.1",
       "author": "LibreHaptics / Team Beef",
-      "description": "Modified OpenJK VR engine (JKXR for Jedi Outcast & Jedi Academy) with native LibreHaptics ABI v1.1 support (Ghoul2 3D anatomical damage, ShieldBreak, full lightsaber combat including dual-saber & blaster deflection, complete Star Wars arsenal with charge & 2H recoil, all Jedi/Sith Force powers, 3D explosions, dynamic heartbeat, and .lhfx overrides).",
+      "description": "Jedi Outcast & Jedi Academy VR with full-body haptics. Feel lightsaber clashes and blaster deflections, Force powers, Star Wars weapon recoil, directional hits, shield breaks, explosions, and low-health heartbeat.",
       "protocols": [
         "LH Native"
       ],
@@ -412,7 +416,7 @@
       "name": "Lambda1VR (Half-Life VR)",
       "version": "1.7.4.2",
       "author": "LibreHaptics / Team Beef",
-      "description": "Modified Xash3D VR engine with native LibreHaptics support (weapon recoil, directional damage, explosions, HEV suit, heartbeat, and .lhfx overrides).",
+      "description": "Half-Life VR with full-body haptics. Feel weapon recoil, directional damage, explosions, HEV suit feedback, and low-health heartbeat.",
       "protocols": [
         "LH Native"
       ],
@@ -463,7 +467,7 @@
       "name": "PreyVR (Prey 2006 VR)",
       "version": "1.2.4.1",
       "author": "LibreHaptics / Team Beef",
-      "description": "Modified idTech 4 VR engine (PreyVR Enhanced Edition) with native LibreHaptics ABI v1.1 support (variable-gravity 3D TCS projection for Wall-Walks and ceilings, full Prey arsenal including all 4 Leech Gun modes, Spirit Walk, Deathwalk, Portals, Gravity Flips, Shuttle combat, dynamic heartbeat, and .lhfx overrides).",
+      "description": "Prey (2006) VR with full-body haptics. Feel directional damage even during wall-walks and gravity flips, full weapon recoil including all Leech Gun modes, Spirit Walk, portals, shuttle combat, and low-health heartbeat.",
       "protocols": [
         "LH Native"
       ],
