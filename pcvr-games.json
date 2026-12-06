@@ -88,7 +88,7 @@
       "schemaVersion": 3,
       "id": "mod-Minecraft",
       "name": "Minecraft (QuestCraft / Vivecraft / Fabric)",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "author": "LibreHaptics",
       "description": "Full-body haptics for Minecraft 1.20.1–1.21.11 on QuestCraft, PCVR Vivecraft, and desktop Fabric. Feel directional damage, combat and shield blocks, bow draw, climbing, rowing, explosions, weather, and low-health heartbeat.",
       "protocols": [
@@ -105,58 +105,24 @@
           "launchAfterInstall": true,
           "detection": {
             "matchMode": "all",
-            "versionSource": "file_name",
+            "versionSource": "auto",
             "rules": [
               {
                 "type": "apk",
                 "packageName": "com.qcxr.qcxr"
-              },
-              {
-                "type": "file_prefix",
-                "path": "/sdcard/Android/data/com.qcxr.qcxr/files/instances/1.21.4/mods",
-                "safRelativeSubPath": "mods",
-                "prefix": "librehaptics-minecraft-",
-                "extension": ".jar",
-                "versionRegex": "librehaptics-minecraft-([0-9]+\\.[0-9]+(?:\\.[0-9]+)?)"
               }
             ]
           },
           "install": {
-            "steps": [
-              {
-                "kind": "mod_file",
-                "fileName": "librehaptics-minecraft-1.1.0+mc1.21.4.jar",
-                "assetPattern": "librehaptics-minecraft-*+mc1.21.4.jar",
-                "targetPath": "/sdcard/Android/data/com.qcxr.qcxr/files/instances/1.21.4/mods",
-                "safRelativeSubPath": "mods",
-                "requiresSaf": true,
-                "replacePrefix": "librehaptics-minecraft-",
-                "writeVersionMarker": true,
-                "downloadUrl": "https://github.com/LibreHaptics/mod-Minecraft/releases/download/v1.1.0/librehaptics-minecraft-1.1.0%2Bmc1.21.4.jar",
-                "sha256": "571151f47e5bce2b3dd4d0acc0d0f9b1e98a212a8273e1bd518ad065316c86f3",
-                "version": "1.1.0"
-              }
-            ]
+            "mode": "in_game_mod_manager",
+            "badge": "MODRINTH / GITHUB",
+            "instructions": "Install \"LibreHaptics\" from QuestCraft's built-in Mod Manager (Modrinth), or download the matching JAR from GitHub Releases (LibreHaptics/mod-Minecraft) and copy it into your instance's mods/ folder.",
+            "steps": []
           },
           "uninstall": {
             "uninstallApk": false,
             "removeLocalPack": true,
-            "deleteTrackedFiles": true,
-            "deletePrefixes": [
-              {
-                "path": "/sdcard/Android/data/com.qcxr.qcxr/files/instances/1.21.4/mods",
-                "safRelativeSubPath": "mods",
-                "prefix": "librehaptics-minecraft-"
-              },
-              {
-                "path": "/sdcard/Android/data/com.qcxr.qcxr/files/instances/1.21.4/mods",
-                "safRelativeSubPath": "mods",
-                "prefix": "librehaptics-questcraft-"
-              }
-            ],
-            "preservePaths": [
-              "/sdcard/Android/data/com.qcxr.qcxr/files/instances/1.21.4/saves"
-            ]
+            "deleteTrackedFiles": false
           }
         },
         "pcvr": {
@@ -178,14 +144,14 @@
             "steps": [
               {
                 "kind": "mod_file",
-                "fileName": "librehaptics-minecraft-1.1.0+mc1.21.4.jar",
+                "fileName": "librehaptics-minecraft-1.1.1+mc1.21.4.jar",
                 "assetPattern": "librehaptics-minecraft-*+mc1.21.4.jar",
                 "targetPath": "mods",
                 "replacePrefix": "librehaptics-minecraft-",
                 "writeVersionMarker": true,
-                "downloadUrl": "https://github.com/LibreHaptics/mod-Minecraft/releases/download/v1.1.0/librehaptics-minecraft-1.1.0%2Bmc1.21.4.jar",
-                "sha256": "571151f47e5bce2b3dd4d0acc0d0f9b1e98a212a8273e1bd518ad065316c86f3",
-                "version": "1.1.0"
+                "downloadUrl": "https://github.com/LibreHaptics/mod-Minecraft/releases/download/v1.1.1/librehaptics-minecraft-1.1.1%2Bmc1.21.4.jar",
+                "sha256": "182eb117cc7a7d04534fbef9736eada50c18fef7bd5a039a7b58c071917072c6",
+                "version": "1.1.1"
               }
             ]
           },
@@ -224,14 +190,14 @@
             "steps": [
               {
                 "kind": "mod_file",
-                "fileName": "librehaptics-minecraft-1.1.0+mc1.21.4.jar",
+                "fileName": "librehaptics-minecraft-1.1.1+mc1.21.4.jar",
                 "assetPattern": "librehaptics-minecraft-*+mc1.21.4.jar",
                 "targetPath": "mods",
                 "replacePrefix": "librehaptics-minecraft-",
                 "writeVersionMarker": true,
-                "downloadUrl": "https://github.com/LibreHaptics/mod-Minecraft/releases/download/v1.1.0/librehaptics-minecraft-1.1.0%2Bmc1.21.4.jar",
-                "sha256": "571151f47e5bce2b3dd4d0acc0d0f9b1e98a212a8273e1bd518ad065316c86f3",
-                "version": "1.1.0"
+                "downloadUrl": "https://github.com/LibreHaptics/mod-Minecraft/releases/download/v1.1.1/librehaptics-minecraft-1.1.1%2Bmc1.21.4.jar",
+                "sha256": "182eb117cc7a7d04534fbef9736eada50c18fef7bd5a039a7b58c071917072c6",
+                "version": "1.1.1"
               }
             ]
           },
