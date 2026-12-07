@@ -35,6 +35,11 @@
       "repo": "LibreHaptics/mod-Minecraft",
       "branch": "main",
       "manifestPath": "librehaptics-mod.json"
+    },
+    {
+      "repo": "LibreHaptics/pc-CS2",
+      "branch": "main",
+      "manifestPath": "librehaptics-mod.json"
     }
   ],
   "packRepositories": [
