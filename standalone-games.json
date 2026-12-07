@@ -42,6 +42,16 @@
           }
         },
         "pcvr": {
+          "steamAppId": 629730,
+          "steamFolderName": "Blade & Sorcery",
+          "executableNames": [
+            "BladeAndSorcery.exe"
+          ],
+          "protonSupport": "proton",
+          "installPathHints": [
+            "steamapps/common/Blade & Sorcery"
+          ],
+          "releaseUrl": "https://github.com/LibreHaptics/mod-BladeAndSorcery/releases",
           "detection": {
             "matchMode": "all",
             "versionSource": "version_file",
@@ -126,6 +136,9 @@
           }
         },
         "pcvr": {
+          "modLoader": "fabric",
+          "targetScope": "pcvr",
+          "releaseUrl": "https://github.com/LibreHaptics/mod-Minecraft/releases",
           "note": "Default step installs the Minecraft 1.21.4 Fabric + Vivecraft JAR. Matching JARs for 1.20.1, 1.20.4, 1.21.1, 1.21.4, 1.21.5, 1.21.8, and 1.21.11 are published alongside it in every GitHub Release.",
           "detection": {
             "matchMode": "all",
@@ -172,6 +185,9 @@
           }
         },
         "pc": {
+          "modLoader": "fabric",
+          "targetScope": "pc-flat",
+          "releaseUrl": "https://github.com/LibreHaptics/mod-Minecraft/releases",
           "note": "PC Flat mode (Minecraft Java + Fabric, Vivecraft optional — automatic flatscreen fallback). Default step installs the 1.21.4 JAR; matching JARs for 1.20.1, 1.20.4, 1.21.1, 1.21.4, 1.21.5, 1.21.8, and 1.21.11 are attached to every GitHub Release.",
           "detection": {
             "matchMode": "all",
