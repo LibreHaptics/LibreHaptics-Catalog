@@ -237,6 +237,69 @@
     },
     {
       "schemaVersion": 3,
+      "id": "pc-CS2",
+      "name": "Counter-Strike 2",
+      "version": "1.0.0",
+      "author": "LibreHaptics",
+      "description": "Haptic feedback for Counter-Strike 2 on Linux and Windows using official Valve Game State Integration (VAC-safe). Feel weapon recoil, armor, helmet, and body hits, flashbangs, fire, smoke, reloads, C4 events, kills, and low-health heartbeat.",
+      "protocols": [
+        "LH Native"
+      ],
+      "categories": [
+        "pc"
+      ],
+      "targets": {
+        "pc": {
+          "steamAppId": 730,
+          "steamFolderName": "Counter-Strike Global Offensive",
+          "executableNames": [
+            "cs2",
+            "cs2.exe"
+          ],
+          "protonSupport": "native",
+          "releaseUrl": "https://github.com/LibreHaptics/pc-CS2/releases",
+          "note": "Installs the VAC-safe Valve Game State Integration config (gamestate_integration_librehaptics.cfg) into game/csgo/cfg. To feel haptics in-game, also download and run the companion LibreHaptics.Cs2Gsi bridge (Linux or Windows) from GitHub Releases alongside LibreHaptics Player.",
+          "detection": {
+            "matchMode": "all",
+            "versionSource": "auto",
+            "rules": [
+              {
+                "type": "file",
+                "path": "game/csgo/cfg",
+                "fileName": "gamestate_integration_librehaptics.cfg"
+              }
+            ]
+          },
+          "install": {
+            "steps": [
+              {
+                "kind": "mod_file",
+                "fileName": "gamestate_integration_librehaptics.cfg",
+                "assetPattern": "gamestate_integration_librehaptics.cfg",
+                "targetPath": "game/csgo/cfg",
+                "writeVersionMarker": true,
+                "downloadUrl": "https://github.com/LibreHaptics/pc-CS2/releases/download/v1.0.0/gamestate_integration_librehaptics.cfg",
+                "sha256": "e82fb76c9e65100a123dda0b79835d6eb57ad5bcf84e8b3631b28fb8cdea7267",
+                "version": "1.0.0"
+              }
+            ]
+          },
+          "uninstall": {
+            "uninstallApk": false,
+            "removeLocalPack": true,
+            "deleteTrackedFiles": true,
+            "deleteFiles": [
+              {
+                "path": "game/csgo/cfg",
+                "fileName": "gamestate_integration_librehaptics.cfg"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "schemaVersion": 3,
       "id": "standalone-CSVR",
       "name": "CSVR (Counter-Strike 1.6 VR)",
       "version": "1.0.7.1",
