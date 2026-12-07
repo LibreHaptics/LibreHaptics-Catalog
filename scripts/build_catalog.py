@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-LibreHaptics-Catalog generator (Schema v3, Wariant A — Zero-Token).
+LibreHaptics-Catalog generator (Schema v3, Option A - Zero-Token).
 
 Reads sources.json, fetches each repository's librehaptics-mod.json template
-and latest GitHub Release assets, resolves assetPattern -> downloadUrl + sha256,
-and generates:
-  - standalone-games.json (+ quest-games.json alias)
+and latest GitHub Release assets, resolves assetPattern -> downloadUrl + sha256
+while preserving all Schema v3 desktop/PCVR/standalone fields verbatim, and generates:
+  - standalone-games.json
   - pcvr-games.json
   - pc-games.json
   - catalog.json
@@ -27,8 +27,15 @@ from typing import Any
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 SOURCES_FILE = ROOT_DIR / "sources.json"
-USER_AGENT = "LibreHaptics-Catalog-Builder/3.0"
+USER_AGENT = "LibreHaptics-Catalog-Builder/3.1"
 SHA256_RE = re.compile(r"\b([0-9a-fA-F]{64})\b")
+GENERIC_RUNTIME_EXECUTABLES = {
+    "java", "java.exe", "javaw", "javaw.exe",
+    "wine", "wine64", "wine-preloader", "wine64-preloader", "wineserver",
+    "proton", "pressure-vessel", "reaper",
+    "sh", "bash", "zsh", "dash", "cmd", "cmd.exe", "powershell", "powershell.exe",
+    "python", "python.exe", "python3", "dotnet", "dotnet.exe",
+}
 
 
 def http_get_text(url: str, token: str | None = None, accept: str | None = None) -> str:
@@ -127,18 +134,151 @@ def resolve_steps(
             step["version"] = release_version
 
 
+def validate_desktop_metadata(entry: dict[str, Any], repo: str, strict: bool) -> None:
+    targets = entry.get("targets")
+    if not isinstance(targets, dict):
+        return
+    for tname, spec in targets.items():
+        if not isinstance(spec, dict):
+            continue
+        for exe_field in ("executableNames", "executables"):
+            exes = spec.get(exe_field)
+            if not isinstance(exes, list):
+                continue
+            for raw_exe in exes:
+                if not isinstance(raw_exe, str):
+                    continue
+                base = raw_exe.strip().replace("\\", "/").rsplit("/", 1)[-1].lower()
+                if base in GENERIC_RUNTIME_EXECUTABLES:
+                    msg = (
+                        f"{repo}: targets.{tname}.{exe_field} contains generic runtime process "
+                        f"'{raw_exe}'"
+                    )
+                    if strict:
+                        raise RuntimeError(msg)
+                    print(f"  [warn] {msg}", file=sys.stderr)
+
+
+def _find_previous_step(
+    step: dict[str, Any], prev_steps: list[dict[str, Any]]
+) -> dict[str, Any] | None:
+    pattern = str(step.get("assetPattern") or "").strip()
+    file_name = str(step.get("fileName") or "").strip().lower()
+    kind = str(step.get("kind") or "").strip().lower()
+    target_path = str(step.get("targetPath") or step.get("targetPathTemplate") or "").strip().lower()
+
+    if pattern:
+        for prev in prev_steps:
+            if str(prev.get("assetPattern") or "").strip() == pattern and prev.get("downloadUrl"):
+                return prev
+    if file_name:
+        for prev in prev_steps:
+            if str(prev.get("fileName") or "").strip().lower() == file_name and prev.get("downloadUrl"):
+                return prev
+    for prev in prev_steps:
+        p_kind = str(prev.get("kind") or "").strip().lower()
+        p_target = str(prev.get("targetPath") or prev.get("targetPathTemplate") or "").strip().lower()
+        if p_kind == kind and p_target == target_path and prev.get("downloadUrl"):
+            return prev
+    return None
+
+
+def _collect_steps(obj: dict[str, Any]) -> list[dict[str, Any]]:
+    collected: list[dict[str, Any]] = []
+    install = obj.get("install")
+    if isinstance(install, dict) and isinstance(install.get("steps"), list):
+        collected.extend(s for s in install["steps"] if isinstance(s, dict))
+    if isinstance(obj.get("artifacts"), list):
+        collected.extend(s for s in obj["artifacts"] if isinstance(s, dict))
+    return collected
+
+
+def hydrate_offline_entry(entry: dict[str, Any], prev_entry: dict[str, Any] | None) -> None:
+    if not isinstance(prev_entry, dict):
+        return
+
+    prev_targets = prev_entry.get("targets") if isinstance(prev_entry.get("targets"), dict) else {}
+    cur_targets = entry.get("targets") if isinstance(entry.get("targets"), dict) else {}
+
+    all_prev_steps = _collect_steps(prev_entry)
+    for t_spec in prev_targets.values():
+        if isinstance(t_spec, dict):
+            all_prev_steps.extend(_collect_steps(t_spec))
+
+    def hydrate_list(steps: list[dict[str, Any]], preferred_prev: list[dict[str, Any]]) -> None:
+        for step in steps:
+            if not isinstance(step, dict) or step.get("downloadUrl"):
+                continue
+            matched = _find_previous_step(step, preferred_prev) or _find_previous_step(step, all_prev_steps)
+            if not matched:
+                continue
+            step["fileName"] = matched.get("fileName", step.get("fileName", ""))
+            step["downloadUrl"] = matched.get("downloadUrl", "")
+            if matched.get("sha256"):
+                step["sha256"] = matched["sha256"]
+            if matched.get("version") and not step.get("version"):
+                step["version"] = matched["version"]
+
+    for tname, spec in cur_targets.items():
+        if not isinstance(spec, dict):
+            continue
+        prev_spec = prev_targets.get(tname) if isinstance(prev_targets.get(tname), dict) else {}
+        preferred = _collect_steps(prev_spec)
+        install = spec.get("install")
+        if isinstance(install, dict) and isinstance(install.get("steps"), list):
+            hydrate_list(install["steps"], preferred)
+        if isinstance(spec.get("artifacts"), list):
+            hydrate_list(spec["artifacts"], preferred)
+
+    root_install = entry.get("install")
+    if isinstance(root_install, dict) and isinstance(root_install.get("steps"), list):
+        hydrate_list(root_install["steps"], _collect_steps(prev_entry))
+    if isinstance(entry.get("artifacts"), list):
+        hydrate_list(entry["artifacts"], _collect_steps(prev_entry))
+
+
 def resolve_mod_entry(
-    source: dict[str, Any], token: str | None, strict: bool
+    source: dict[str, Any],
+    token: str | None,
+    strict: bool,
+    local_repos_dir: Path | None = None,
+    offline: bool = False,
+    previous_by_id: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     repo = source["repo"].strip()
     branch = (source.get("branch") or "main").strip()
     manifest_path = (source.get("manifestPath") or "librehaptics-mod.json").strip().lstrip("/")
+    repo_name = repo.split("/")[-1]
 
-    raw_url = f"https://raw.githubusercontent.com/{repo}/{branch}/{manifest_path}"
-    entry = http_get_json(raw_url)
+    entry: dict[str, Any] | None = None
+    if local_repos_dir is not None:
+        local_manifest = local_repos_dir / repo_name / manifest_path
+        if local_manifest.is_file():
+            entry = json.loads(local_manifest.read_text(encoding="utf-8"))
+            print(f"  [local] loaded {local_manifest}")
+
+    if entry is None:
+        if offline:
+            prev_entry = (previous_by_id or {}).get(repo_name)
+            if prev_entry is not None:
+                entry = copy.deepcopy(prev_entry)
+                print(f"  [offline] reusing cached entry for '{repo_name}'")
+            else:
+                raise RuntimeError(f"{repo}: not found locally or in existing catalog.json (--offline)")
+        else:
+            raw_url = f"https://raw.githubusercontent.com/{repo}/{branch}/{manifest_path}"
+            entry = http_get_json(raw_url)
 
     if not isinstance(entry, dict) or not entry.get("id") or not entry.get("name"):
         raise RuntimeError(f"{repo}: invalid manifest (missing 'id' or 'name')")
+
+    validate_desktop_metadata(entry, repo, strict=strict)
+    entry["schemaVersion"] = 3
+
+    if offline:
+        prev_entry = (previous_by_id or {}).get(entry["id"]) or (previous_by_id or {}).get(repo_name)
+        hydrate_offline_entry(entry, prev_entry)
+        return entry
 
     release = http_get_json(f"https://api.github.com/repos/{repo}/releases/latest", token=token)
     tag_name = str(release.get("tag_name") or "").strip()
@@ -146,7 +286,6 @@ def resolve_mod_entry(
     assets = release.get("assets") or []
     assets_by_name = {str(a.get("name")): a for a in assets if a.get("name")}
 
-    entry["schemaVersion"] = 3
     if release_version:
         entry["version"] = release_version
 
@@ -204,10 +343,15 @@ def resolve_pack_repo(
                     install = target_spec.get("install")
                     if isinstance(install, dict) and isinstance(install.get("steps"), list):
                         resolve_steps(install["steps"], assets, assets_by_name, release_version, repo, strict)
+                    if isinstance(target_spec.get("artifacts"), list):
+                        resolve_steps(target_spec["artifacts"], assets, assets_by_name, release_version, repo, strict)
         root_install = entry.get("install")
         if isinstance(root_install, dict) and isinstance(root_install.get("steps"), list):
             resolve_steps(root_install["steps"], assets, assets_by_name, release_version, repo, strict)
+        if isinstance(entry.get("artifacts"), list):
+            resolve_steps(entry["artifacts"], assets, assets_by_name, release_version, repo, strict)
 
+        validate_desktop_metadata(entry, repo, strict=strict)
         resolved.append(entry)
 
     return resolved
@@ -233,9 +377,24 @@ def has_category(entry: dict[str, Any], *names: str) -> bool:
     return any(n in cats for n in names)
 
 
+def has_target_scope(entry: dict[str, Any], *scopes: str) -> bool:
+    targets = entry.get("targets")
+    if not isinstance(targets, dict):
+        return False
+    wanted = {s.lower() for s in scopes}
+    for spec in targets.values():
+        if isinstance(spec, dict):
+            scope = str(spec.get("targetScope") or "").strip().lower()
+            if scope in wanted:
+                return True
+    return False
+
+
 def is_standalone(entry: dict[str, Any]) -> bool:
     targets = entry.get("targets")
     if isinstance(targets, dict) and targets.get("standalone") is not None:
+        return True
+    if has_target_scope(entry, "standalone"):
         return True
     if has_category(entry, "standalone", "quest"):
         return True
@@ -248,12 +407,16 @@ def is_pcvr(entry: dict[str, Any]) -> bool:
     targets = entry.get("targets")
     if isinstance(targets, dict) and targets.get("pcvr") is not None:
         return True
+    if has_target_scope(entry, "pcvr"):
+        return True
     return has_category(entry, "pcvr")
 
 
 def is_pc_any(entry: dict[str, Any]) -> bool:
     targets = entry.get("targets")
     if isinstance(targets, dict) and (targets.get("pcvr") is not None or targets.get("pc") is not None):
+        return True
+    if has_target_scope(entry, "pcvr", "pc", "pc-flat"):
         return True
     return has_category(entry, "pcvr", "pc", "pc-flat")
 
@@ -263,6 +426,7 @@ def write_catalog_file(path: Path, games: list[dict[str, Any]]) -> None:
         "schemaVersion": 3,
         "games": sorted(games, key=lambda g: str(g.get("id", "")).lower()),
     }
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
@@ -270,6 +434,23 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Build LibreHaptics Schema v3 catalogs from sources.json.")
     parser.add_argument("--dry-run", action="store_true", help="Validate without writing output JSON files.")
     parser.add_argument("--strict", action="store_true", help="Fail on any unreachable repo, missing release, or missing SHA-256.")
+    parser.add_argument(
+        "--local-repos-dir",
+        type=Path,
+        default=None,
+        help="Optional parent directory of local sibling repositories for local manifest testing.",
+    )
+    parser.add_argument(
+        "--offline",
+        action="store_true",
+        help="Offline mode: preserve existing GitHub Release downloadUrl/sha256 from catalog.json without network calls.",
+    )
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=ROOT_DIR,
+        help="Directory where generated catalog JSON files are written (defaults to repo root).",
+    )
     args = parser.parse_args()
 
     sources = json.loads(SOURCES_FILE.read_text(encoding="utf-8"))
@@ -283,7 +464,14 @@ def main() -> int:
         repo = mod_src.get("repo", "<unknown>")
         print(f"[mod] {repo} ({mod_src.get('branch', 'main')})")
         try:
-            entry = resolve_mod_entry(mod_src, token=token, strict=args.strict)
+            entry = resolve_mod_entry(
+                mod_src,
+                token=token,
+                strict=args.strict,
+                local_repos_dir=args.local_repos_dir,
+                offline=args.offline,
+                previous_by_id=previous,
+            )
             entries_by_id[entry["id"]] = entry
         except Exception as exc:
             errors.append(f"{repo}: {exc}")
@@ -296,6 +484,9 @@ def main() -> int:
     for pack_src in sources.get("packRepositories") or []:
         repo = pack_src.get("repo", "<unknown>")
         print(f"[packs] {repo} ({pack_src.get('branch', 'main')})")
+        if args.offline:
+            print(f"  [offline] skipping remote pack repository '{repo}'")
+            continue
         try:
             for entry in resolve_pack_repo(pack_src, token=token, strict=args.strict):
                 entries_by_id[entry["id"]] = entry
@@ -322,14 +513,15 @@ def main() -> int:
     )
 
     if args.dry_run:
-        print("Dry-run complete — no files modified.")
+        print("Dry-run complete - no files modified.")
         return 0
 
-    write_catalog_file(ROOT_DIR / "catalog.json", all_games)
-    write_catalog_file(ROOT_DIR / "standalone-games.json", standalone_games)
-    write_catalog_file(ROOT_DIR / "pcvr-games.json", pcvr_games)
-    write_catalog_file(ROOT_DIR / "pc-games.json", pc_games)
-    print("Catalog files updated.")
+    out_dir: Path = args.output_dir
+    write_catalog_file(out_dir / "catalog.json", all_games)
+    write_catalog_file(out_dir / "standalone-games.json", standalone_games)
+    write_catalog_file(out_dir / "pcvr-games.json", pcvr_games)
+    write_catalog_file(out_dir / "pc-games.json", pc_games)
+    print(f"Catalog files updated in {out_dir}.")
     return 0
 
 
