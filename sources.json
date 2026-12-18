@@ -45,6 +45,11 @@
       "repo": "LibreHaptics/pc-CS2",
       "branch": "main",
       "manifestPath": "librehaptics-mod.json"
+    },
+    {
+      "repo": "Kiessar/librehaptics-mod-Wanderburg",
+      "branch": "main",
+      "manifestPath": "librehaptics-mod.json"
     }
   ],
   "packRepositories": [
