@@ -29,6 +29,8 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 SOURCES_FILE = ROOT_DIR / "sources.json"
 USER_AGENT = "LibreHaptics-Catalog-Builder/3.1"
 SHA256_RE = re.compile(r"\b([0-9a-fA-F]{64})\b")
+SHA256_FULL_RE = re.compile(r"^[0-9a-fA-F]{64}$")
+DLL_OVERRIDE_RE = re.compile(r"^[a-z0-9._-]+$")
 GENERIC_RUNTIME_EXECUTABLES = {
     "java", "java.exe", "javaw", "javaw.exe",
     "wine", "wine64", "wine-preloader", "wine64-preloader", "wineserver",
@@ -134,6 +136,79 @@ def resolve_steps(
             step["version"] = release_version
 
 
+def _emit_metadata_issue(msg: str, strict: bool) -> None:
+    if strict:
+        raise RuntimeError(msg)
+    print(f"  [warn] {msg}", file=sys.stderr)
+
+
+def _validate_relative_path(raw: Any, field: str, repo: str, strict: bool) -> None:
+    if not isinstance(raw, str) or not raw.strip():
+        _emit_metadata_issue(f"{repo}: {field} must be a non-empty relative path", strict)
+        return
+    if any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in raw):
+        _emit_metadata_issue(f"{repo}: {field} contains control characters: {raw!r}", strict)
+        return
+    norm = raw.strip().replace("\\", "/")
+    if norm.startswith("/") or ":" in norm:
+        _emit_metadata_issue(f"{repo}: {field} must be relative, got {raw!r}", strict)
+    if ".." in norm.split("/"):
+        _emit_metadata_issue(f"{repo}: {field} must not contain '..': {raw!r}", strict)
+
+
+def _validate_proton_spec(proton: Any, repo: str, tname: str, strict: bool) -> None:
+    if proton is None:
+        return
+    prefix = f"{repo}: targets.{tname}.proton"
+    if not isinstance(proton, dict):
+        _emit_metadata_issue(f"{prefix} must be an object", strict)
+        return
+
+    overrides = proton.get("dllOverrides")
+    if overrides is not None:
+        if not isinstance(overrides, list):
+            _emit_metadata_issue(f"{prefix}.dllOverrides must be a list of DLL names", strict)
+        else:
+            for i, raw in enumerate(overrides):
+                if not isinstance(raw, str) or any(ord(ch) < 0x20 or ord(ch) == 0x7F or ch in ('/', '\\', '"', "'") for ch in raw):
+                    _emit_metadata_issue(f"{prefix}.dllOverrides[{i}] has invalid DLL name: {raw!r}", strict)
+                    continue
+                cleaned = raw.strip().lower()
+                if ".." in cleaned:
+                    _emit_metadata_issue(f"{prefix}.dllOverrides[{i}] must not contain '..': {raw!r}", strict)
+                    continue
+                if cleaned.endswith(".dll"):
+                    cleaned = cleaned[:-4]
+                if not cleaned or len(cleaned) > 64 or cleaned.startswith(".") or cleaned.endswith(".") or not DLL_OVERRIDE_RE.fullmatch(cleaned):
+                    _emit_metadata_issue(f"{prefix}.dllOverrides[{i}] has invalid DLL name: {raw!r}", strict)
+
+    loader = proton.get("requiredLoader")
+    if loader is not None:
+        if not isinstance(loader, dict):
+            _emit_metadata_issue(f"{prefix}.requiredLoader must be an object", strict)
+            return
+        name = loader.get("name")
+        if not isinstance(name, str) or not name.strip():
+            _emit_metadata_issue(f"{prefix}.requiredLoader.name must be a non-empty string", strict)
+        _validate_relative_path(loader.get("detectPath"), f"targets.{tname}.proton.requiredLoader.detectPath", repo, strict)
+        for opt_rel in ("pluginsPath", "targetPath"):
+            val = loader.get(opt_rel)
+            if val is not None and (not isinstance(val, str) or val.strip()):
+                _validate_relative_path(val, f"targets.{tname}.proton.requiredLoader.{opt_rel}", repo, strict)
+        dl_url = loader.get("downloadUrl")
+        if dl_url is not None:
+            if not isinstance(dl_url, str):
+                _emit_metadata_issue(f"{prefix}.requiredLoader.downloadUrl must be a string", strict)
+            elif dl_url.strip() and not dl_url.strip().lower().startswith(("http://", "https://")):
+                _emit_metadata_issue(f"{prefix}.requiredLoader.downloadUrl must use http:// or https://", strict)
+        sha = loader.get("sha256")
+        if sha is not None:
+            if not isinstance(sha, str) or (sha.strip() and not SHA256_FULL_RE.fullmatch(sha.strip())):
+                _emit_metadata_issue(f"{prefix}.requiredLoader.sha256 must be a 64-character hex digest", strict)
+        if "stripTopDirectory" in loader and not isinstance(loader["stripTopDirectory"], bool):
+            _emit_metadata_issue(f"{prefix}.requiredLoader.stripTopDirectory must be a boolean", strict)
+
+
 def validate_desktop_metadata(entry: dict[str, Any], repo: str, strict: bool) -> None:
     targets = entry.get("targets")
     if not isinstance(targets, dict):
@@ -154,9 +229,9 @@ def validate_desktop_metadata(entry: dict[str, Any], repo: str, strict: bool) ->
                         f"{repo}: targets.{tname}.{exe_field} contains generic runtime process "
                         f"'{raw_exe}'"
                     )
-                    if strict:
-                        raise RuntimeError(msg)
-                    print(f"  [warn] {msg}", file=sys.stderr)
+                    _emit_metadata_issue(msg, strict)
+        if "proton" in spec:
+            _validate_proton_spec(spec.get("proton"), repo, tname, strict)
 
 
 def _find_previous_step(
