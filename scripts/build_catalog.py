@@ -312,6 +312,19 @@ def hydrate_offline_entry(entry: dict[str, Any], prev_entry: dict[str, Any] | No
         hydrate_list(entry["artifacts"], _collect_steps(prev_entry))
 
 
+def _source_cache_id(source: dict[str, Any]) -> str:
+    explicit_id = str(source.get("id") or "").strip()
+    if explicit_id:
+        return explicit_id
+    manifest_path = (source.get("manifestPath") or "librehaptics-mod.json").strip().lstrip("/")
+    manifest_name = Path(manifest_path).name
+    suffix = ".librehaptics-mod.json"
+    if manifest_name.lower().endswith(suffix) and len(manifest_name) > len(suffix):
+        return manifest_name[: -len(suffix)]
+    repo = str(source.get("repo") or "").strip()
+    return repo.split("/")[-1]
+
+
 def resolve_mod_entry(
     source: dict[str, Any],
     token: str | None,
@@ -324,6 +337,7 @@ def resolve_mod_entry(
     branch = (source.get("branch") or "main").strip()
     manifest_path = (source.get("manifestPath") or "librehaptics-mod.json").strip().lstrip("/")
     repo_name = repo.split("/")[-1]
+    cache_id = _source_cache_id(source)
 
     entry: dict[str, Any] | None = None
     if local_repos_dir is not None:
@@ -334,10 +348,10 @@ def resolve_mod_entry(
 
     if entry is None:
         if offline:
-            prev_entry = (previous_by_id or {}).get(repo_name)
+            prev_entry = (previous_by_id or {}).get(cache_id)
             if prev_entry is not None:
                 entry = copy.deepcopy(prev_entry)
-                print(f"  [offline] reusing cached entry for '{repo_name}'")
+                print(f"  [offline] reusing cached entry for '{cache_id}'")
             else:
                 raise RuntimeError(f"{repo}: not found locally or in existing catalog.json (--offline)")
         else:
@@ -351,7 +365,7 @@ def resolve_mod_entry(
     entry["schemaVersion"] = 3
 
     if offline:
-        prev_entry = (previous_by_id or {}).get(entry["id"]) or (previous_by_id or {}).get(repo_name)
+        prev_entry = (previous_by_id or {}).get(entry["id"]) or (previous_by_id or {}).get(cache_id)
         hydrate_offline_entry(entry, prev_entry)
         return entry
 
@@ -551,7 +565,7 @@ def main() -> int:
         except Exception as exc:
             errors.append(f"{repo}: {exc}")
             print(f"  [error] {exc}", file=sys.stderr)
-            fallback_id = repo.split("/")[-1]
+            fallback_id = _source_cache_id(mod_src)
             if not args.strict and fallback_id in previous:
                 print(f"  [fallback] keeping previous entry for '{fallback_id}'", file=sys.stderr)
                 entries_by_id[fallback_id] = previous[fallback_id]
