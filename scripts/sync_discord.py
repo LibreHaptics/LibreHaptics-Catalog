@@ -4,16 +4,18 @@ Synchronizes the LibreHaptics supported games list to a single
 self-updating Discord Webhook message (no bot / no VPS required).
 
 Behavior:
-  - Reads catalog.json (Schema v3) and splits entries into three sections:
+  - Reads catalog.json (Schema v3) and separates official vs community entries.
+  - Official entries render in three sections:
       1) Standalone (Meta Quest only)
       2) PC (Desktop / PCVR only)
       3) PC / Standalone (cross-platform)
+  - Verified community entries (including (BETA) entries) render in a dedicated
+    compact "Community Mods" embed, which is trimmed first if Discord's 6000-char
+    total limit is approached so official games are never truncated.
+  - Sets allowed_mentions={"parse": []} and escapes Markdown characters in
+    manifest-derived text fields.
   - Computes a deterministic hash of the rendered embeds and skips Discord API
     calls when nothing changed (unless --force is passed, e.g. workflow_dispatch).
-  - First run (or if the Discord message was deleted -> HTTP 404):
-      POSTs a new message with ?wait=true and saves its ID in .discord_sync_state.json.
-  - Subsequent runs:
-      PATCHes the existing message in place (zero channel spam).
 """
 
 from __future__ import annotations
@@ -26,6 +28,7 @@ import os
 import re
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -34,12 +37,14 @@ from typing import Any
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_CATALOG = ROOT_DIR / "catalog.json"
 STATE_FILE = ROOT_DIR / ".discord_sync_state.json"
-USER_AGENT = "LibreHaptics-Catalog-Sync/2.0 (+https://github.com/LibreHaptics)"
+USER_AGENT = "LibreHaptics-Catalog-Sync/2.1 (+https://github.com/LibreHaptics)"
+CATALOG_URL = "https://github.com/LibreHaptics/LibreHaptics-Catalog"
 
 COLOR_HEADER = 0x38BDF8      # LibreHaptics cyan/blue
 COLOR_STANDALONE = 0x38BDF8  # Cyan/blue
 COLOR_PC = 0x22C55E          # Emerald green
 COLOR_BOTH = 0xF97316        # LibreHaptics orange
+COLOR_COMMUNITY = 0xA855F7   # Purple
 
 DISCORD_MAX_EMBEDS_CHARS = 6000
 DISCORD_MAX_DESC_CHARS = 4096
@@ -49,6 +54,9 @@ DISCORD_MAX_FIELD_VALUE = 1024
 
 GITHUB_RELEASE_URL_RE = re.compile(r"^(https://github\.com/[^/]+/[^/]+)/releases/download/([^/]+)/")
 GITHUB_RELEASES_PAGE_RE = re.compile(r"^(https://github\.com/[^/]+/[^/]+)/releases(?:/.*)?$")
+REPO_SLUG_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+CONTROL_CHARS_RE = re.compile(r"[\x00-\x1f\x7f]+")
+MARKDOWN_SPECIAL_RE = re.compile(r"([\\\[\]()*_~|`>])")
 
 
 def load_json(path: Path, default: Any) -> Any:
@@ -58,6 +66,40 @@ def load_json(path: Path, default: Any) -> Any:
         return json.loads(path.read_text(encoding="utf-8"))
     except Exception:
         return default
+
+
+def escape_discord_markdown(text: str) -> str:
+    """Strip control chars, escape Discord Markdown syntax, and neutralize @ mentions."""
+    cleaned = CONTROL_CHARS_RE.sub(" ", str(text or ""))
+    cleaned = " ".join(cleaned.split())
+    cleaned = MARKDOWN_SPECIAL_RE.sub(r"\\\1", cleaned)
+    cleaned = cleaned.replace("@", "@\u200b")
+    return cleaned
+
+
+def sanitize_github_url(url: str) -> str:
+    """Allow only safe https://github.com/... URLs without Markdown link breakers."""
+    raw = str(url or "").strip()
+    if not raw or not raw.startswith("https://github.com/"):
+        return ""
+    if any(ord(ch) < 0x20 or ord(ch) == 0x7F or ch.isspace() or ch in ("(", ")", "<", ">") for ch in raw):
+        return ""
+    parsed = urllib.parse.urlsplit(raw)
+    if parsed.scheme != "https" or parsed.netloc.lower() != "github.com":
+        return ""
+    return raw
+
+
+def is_community_game(game: dict[str, Any]) -> bool:
+    tier = str(game.get("trustTier") or "").strip().lower()
+    if tier == "community":
+        return True
+    if tier == "official":
+        return False
+    source_repo = str(game.get("sourceRepo") or "").strip()
+    if source_repo and not source_repo.lower().startswith("librehaptics/"):
+        return True
+    return False
 
 
 def has_category(game: dict[str, Any], *wanted: str) -> bool:
@@ -150,7 +192,7 @@ def _iter_ordered_targets(game: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def extract_repo_links(game: dict[str, Any]) -> tuple[str, str]:
-    """Derives (repo_url, release_url) from downloadUrl, releaseUrl, or manifest id."""
+    """Derives validated (repo_url, release_url) strictly restricted to https://github.com/."""
     download_candidates: list[str] = []
     release_page_candidates: list[str] = []
 
@@ -178,24 +220,42 @@ def extract_repo_links(game: dict[str, Any]) -> tuple[str, str]:
         release_page_candidates.append(str(game["releaseUrl"]))
 
     for url in download_candidates:
-        m = GITHUB_RELEASE_URL_RE.match(url.strip())
+        safe = sanitize_github_url(url)
+        m = GITHUB_RELEASE_URL_RE.match(safe)
         if m:
-            repo_url = m.group(1)
+            repo_url = sanitize_github_url(m.group(1))
             tag = m.group(2)
-            return repo_url, f"{repo_url}/releases/tag/{tag}"
+            rel_url = sanitize_github_url(f"{repo_url}/releases/tag/{tag}")
+            if repo_url:
+                return repo_url, rel_url
 
     for url in release_page_candidates:
-        cleaned = url.strip()
-        m = GITHUB_RELEASES_PAGE_RE.match(cleaned)
+        safe = sanitize_github_url(url)
+        m = GITHUB_RELEASES_PAGE_RE.match(safe)
         if m:
-            return m.group(1), cleaned
+            repo_url = sanitize_github_url(m.group(1))
+            if repo_url:
+                return repo_url, safe
+
+    source_repo = str(game.get("sourceRepo") or "").strip()
+    if REPO_SLUG_RE.fullmatch(source_repo):
+        repo_url = sanitize_github_url(f"https://github.com/{source_repo}")
+        source_tag = str(game.get("sourceTag") or "").strip()
+        if source_tag:
+            quoted = urllib.parse.quote(source_tag, safe="")
+            rel_url = sanitize_github_url(f"{repo_url}/releases/tag/{quoted}")
+        else:
+            rel_url = sanitize_github_url(f"{repo_url}/releases/latest")
+        if repo_url:
+            return repo_url, rel_url
 
     game_id = str(game.get("id") or "").strip()
-    if game_id:
-        repo_url = f"https://github.com/LibreHaptics/{game_id}"
-        return repo_url, f"{repo_url}/releases/latest"
+    if game_id and not is_community_game(game):
+        repo_url = sanitize_github_url(f"https://github.com/LibreHaptics/{urllib.parse.quote(game_id, safe='')}")
+        if repo_url:
+            return repo_url, sanitize_github_url(f"{repo_url}/releases/latest")
 
-    return "https://github.com/orgs/LibreHaptics/repositories", ""
+    return CATALOG_URL, ""
 
 
 def clip_text(text: str, limit: int) -> str:
@@ -204,8 +264,8 @@ def clip_text(text: str, limit: int) -> str:
     if len(text) <= limit:
         return text
     if limit == 1:
-        return "…"
-    return text[: limit - 1].rstrip() + "…"
+        return "..."
+    return text[: limit - 3].rstrip() + "..."
 
 
 def clip_lines_to_limit(text: str, limit: int) -> str:
@@ -213,19 +273,19 @@ def clip_lines_to_limit(text: str, limit: int) -> str:
         return ""
     if len(text) <= limit:
         return text
-    if limit <= 2:
+    if limit <= 4:
         return clip_text(text, limit)
     kept: list[str] = []
     used = 0
     for line in text.splitlines():
         extra = len(line) + (1 if kept else 0)
-        if used + extra > limit - 2:
+        if used + extra > limit - 4:
             break
         kept.append(line)
         used += extra
     if not kept:
         return clip_text(text, limit)
-    return "\n".join(kept) + "\n…"
+    return "\n".join(kept) + "\n..."
 
 
 def count_embed_chars(embed: dict[str, Any]) -> int:
@@ -246,6 +306,24 @@ def count_embed_chars(embed: dict[str, Any]) -> int:
 
 def count_embeds_chars(embeds: list[dict[str, Any]]) -> int:
     return sum(count_embed_chars(e) for e in embeds)
+
+
+def _format_version_safe(game: dict[str, Any]) -> str:
+    raw = str(game.get("version") or "1.0.0").strip().lstrip("vV")
+    return escape_discord_markdown(raw) or "1.0.0"
+
+
+def _format_name_safe(game: dict[str, Any]) -> str:
+    raw = str(game.get("name") or game.get("id") or "Unknown")
+    return escape_discord_markdown(raw) or "Unknown"
+
+
+def _format_protocols_safe(game: dict[str, Any]) -> str:
+    raw_list = game.get("protocols") or ["LH Native"]
+    if not isinstance(raw_list, list):
+        raw_list = ["LH Native"]
+    cleaned = [escape_discord_markdown(str(p)) for p in raw_list if str(p).strip()]
+    return ", ".join(cleaned) if cleaned else "LH Native"
 
 
 def build_section_embed(
@@ -270,9 +348,9 @@ def build_section_embed(
         embed["description"] = subtitle
         fields: list[dict[str, Any]] = []
         for g in games:
-            name = " ".join(str(g.get("name") or g.get("id") or "Unknown").split())
-            version = str(g.get("version") or "1.0.0").strip().lstrip("vV")
-            protocols = ", ".join(g.get("protocols") or ["LH Native"])
+            name = _format_name_safe(g)
+            version = _format_version_safe(g)
+            protocols = _format_protocols_safe(g)
             repo_url, release_url = extract_repo_links(g)
 
             links = [f"[GitHub]({repo_url})"]
@@ -297,8 +375,8 @@ def build_section_embed(
 
     lines = [subtitle, ""]
     for g in games:
-        name = " ".join(str(g.get("name") or g.get("id") or "Unknown").split())
-        version = str(g.get("version") or "1.0.0").strip().lstrip("vV")
+        name = _format_name_safe(g)
+        version = _format_version_safe(g)
         repo_url, release_url = extract_repo_links(g)
         link = release_url or repo_url
         badge_suffix = f" (`{format_platform_badge(g)}`)" if include_badge else ""
@@ -308,7 +386,54 @@ def build_section_embed(
     return embed
 
 
-def partition_games(games: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
+def _build_community_lines(games: list[dict[str, Any]]) -> list[str]:
+    lines: list[str] = []
+    for g in games:
+        name = _format_name_safe(g)
+        version = _format_version_safe(g)
+        repo_url, release_url = extract_repo_links(g)
+        link = release_url or repo_url
+        badge = format_platform_badge(g)
+        lines.append(f"• **[{name}]({link})** - `v{version}` (`{badge}`)")
+    return lines
+
+
+def build_community_embed(games: list[dict[str, Any]], max_desc_chars: int = DISCORD_MAX_DESC_CHARS) -> dict[str, Any]:
+    subtitle = "Verified community mods (pinned tag & SHA-256)."
+    all_lines = _build_community_lines(games)
+
+    kept: list[str] = [subtitle, ""]
+    used = sum(len(x) + 1 for x in kept)
+    shown = 0
+
+    for idx, line in enumerate(all_lines):
+        remaining_after = len(all_lines) - (idx + 1)
+        overflow_reserve = len(f"\n... and {remaining_after} more in the [full catalog]({CATALOG_URL})") if remaining_after > 0 else 0
+        extra = len(line) + 1
+        if used + extra + overflow_reserve > max_desc_chars:
+            break
+        kept.append(line)
+        used += extra
+        shown += 1
+
+    overflow = len(all_lines) - shown
+    if overflow > 0:
+        kept.append(f"... and {overflow} more in the [full catalog]({CATALOG_URL})")
+
+    desc = "\n".join(kept)
+    if len(desc) > max_desc_chars:
+        desc = clip_text(f"{subtitle}\n\n[Browse {len(games)} community mods]({CATALOG_URL})", max_desc_chars)
+
+    return {
+        "title": clip_text(f"Community Mods ({len(games)})", 256),
+        "color": COLOR_COMMUNITY,
+        "description": desc,
+    }
+
+
+def partition_games(
+    games: list[dict[str, Any]]
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
     standalone_games: list[dict[str, Any]] = []
     pc_games: list[dict[str, Any]] = []
     both_games: list[dict[str, Any]] = []
@@ -325,10 +450,25 @@ def partition_games(games: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], 
     return standalone_games, pc_games, both_games
 
 
-def _enforce_total_char_limit(embeds: list[dict[str, Any]]) -> None:
+def _enforce_total_char_limit(embeds: list[dict[str, Any]], community_games: list[dict[str, Any]]) -> None:
     over = count_embeds_chars(embeds) - DISCORD_MAX_EMBEDS_CHARS
+    if over <= 0:
+        return
+
+    # 1. Trim Community Mods embed FIRST so official games are preserved intact
+    if community_games and len(embeds) >= 5:
+        comm_embed = embeds[-1]
+        cur_desc_len = len(str(comm_embed.get("description") or ""))
+        target_desc_len = max(48, cur_desc_len - over)
+        footer = comm_embed.get("footer")
+        new_comm = build_community_embed(community_games, max_desc_chars=target_desc_len)
+        if footer is not None:
+            new_comm["footer"] = footer
+        embeds[-1] = new_comm
+        over = count_embeds_chars(embeds) - DISCORD_MAX_EMBEDS_CHARS
+
+    # 2. If still over limit, trim remaining category descriptions
     while over > 0:
-        # Trim the longest category description (embeds[1:])
         candidates = [
             (len(str(e.get("description") or "")), idx)
             for idx, e in enumerate(embeds)
@@ -346,7 +486,6 @@ def _enforce_total_char_limit(embeds: list[dict[str, Any]]) -> None:
         )
         new_over = count_embeds_chars(embeds) - DISCORD_MAX_EMBEDS_CHARS
         if new_over >= over:
-            # Force exact slice shrink if line clipping couldn't reduce further
             embeds[target_idx]["description"] = clip_text(
                 str(embeds[target_idx]["description"]), max(1, new_limit - 1)
             )
@@ -356,8 +495,21 @@ def _enforce_total_char_limit(embeds: list[dict[str, Any]]) -> None:
 
 def build_embeds_body(games: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Builds the deterministic list of Discord embeds (without timestamp)."""
-    standalone_games, pc_games, both_games = partition_games(games)
+    official_games = [g for g in games if not is_community_game(g)]
+    community_games = [g for g in games if is_community_game(g)]
+
+    st_games, pc_games, both_games = partition_games(official_games)
     total = len(games)
+
+    summary_line = f"**Total:** `{total}`  •  **Official:** `{len(official_games)}`"
+    if community_games:
+        summary_line += f"  •  **Community:** `{len(community_games)}`"
+
+    platform_line = (
+        f"**Standalone:** `{len(st_games)}`  •  "
+        f"**PC:** `{len(pc_games)}`  •  "
+        f"**PC / Standalone:** `{len(both_games)}`"
+    )
 
     header_embed: dict[str, Any] = {
         "title": "LibreHaptics - Supported Games",
@@ -365,51 +517,54 @@ def build_embeds_body(games: list[dict[str, Any]]) -> list[dict[str, Any]]:
         "description": (
             "All mods below can be browsed, verified (`SHA-256`), and managed in "
             "**LibreHaptics Player** (Meta Quest, Linux & Windows).\n\n"
-            f"**Total:** `{total}`  •  "
-            f"**Standalone:** `{len(standalone_games)}`  •  "
-            f"**PC:** `{len(pc_games)}`  •  "
-            f"**PC / Standalone:** `{len(both_games)}`\n"
-            "[Catalog](https://github.com/LibreHaptics/LibreHaptics-Catalog)  •  "
+            f"{summary_line}\n"
+            f"{platform_line}\n"
+            f"[Catalog]({CATALOG_URL})  •  "
             "[All Repositories](https://github.com/orgs/LibreHaptics/repositories)"
         ),
     }
 
-    def assemble(compact: bool) -> list[dict[str, Any]]:
+    def assemble(official_compact: bool) -> list[dict[str, Any]]:
         embeds = [
             copy.deepcopy(header_embed),
             build_section_embed(
-                f"Standalone ({len(standalone_games)})",
-                "Meta Quest standalone VR mods.",
+                f"Standalone ({len(st_games)})",
+                "Official Meta Quest standalone VR mods.",
                 COLOR_STANDALONE,
-                standalone_games,
-                compact=compact,
+                st_games,
+                compact=official_compact,
                 include_badge=False,
             ),
             build_section_embed(
                 f"PC ({len(pc_games)})",
-                "Desktop & PCVR mods for Linux and Windows.",
+                "Official desktop & PCVR mods for Linux and Windows.",
                 COLOR_PC,
                 pc_games,
-                compact=compact,
+                compact=official_compact,
                 include_badge=True,
             ),
             build_section_embed(
                 f"PC / Standalone ({len(both_games)})",
-                "Cross-platform mods supporting both Meta Quest and PC.",
+                "Official cross-platform mods supporting both Meta Quest and PC.",
                 COLOR_BOTH,
                 both_games,
-                compact=compact,
+                compact=official_compact,
                 include_badge=True,
             ),
         ]
+        if community_games:
+            embeds.append(build_community_embed(community_games))
         embeds[-1]["footer"] = {"text": "Auto-synced from LibreHaptics-Catalog"}
         return embeds
 
-    embeds = assemble(compact=False)
+    embeds = assemble(official_compact=False)
     if count_embeds_chars(embeds) > DISCORD_MAX_EMBEDS_CHARS:
-        embeds = assemble(compact=True)
-    if count_embeds_chars(embeds) > DISCORD_MAX_EMBEDS_CHARS:
-        _enforce_total_char_limit(embeds)
+        if community_games:
+            # First try keeping Official embeds detailed and shrinking Community embed
+            _enforce_total_char_limit(embeds, community_games)
+        if count_embeds_chars(embeds) > DISCORD_MAX_EMBEDS_CHARS:
+            embeds = assemble(official_compact=True)
+            _enforce_total_char_limit(embeds, community_games)
 
     return embeds
 
@@ -435,6 +590,21 @@ def discord_request(method: str, url: str, payload: dict[str, Any]) -> dict[str,
         return json.loads(body) if body.strip() else {}
 
 
+def build_webhook_payload(games: list[dict[str, Any]], now: datetime | None = None) -> tuple[dict[str, Any], str]:
+    embeds_body = build_embeds_body(games)
+    content_hash = compute_content_hash(embeds_body)
+
+    ts = (now or datetime.now(timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    payload_embeds = copy.deepcopy(embeds_body)
+    payload_embeds[-1]["timestamp"] = ts
+    payload = {
+        "username": "LibreHaptics Catalog",
+        "allowed_mentions": {"parse": []},
+        "embeds": payload_embeds,
+    }
+    return payload, content_hash
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Sync LibreHaptics catalog to a Discord Webhook message.")
     parser.add_argument("--catalog", type=Path, default=DEFAULT_CATALOG, help="Path to catalog JSON file.")
@@ -448,18 +618,11 @@ def main() -> int:
         key=lambda g: str(g.get("name") or g.get("id") or "").lower(),
     )
 
-    st_games, pc_games, both_games = partition_games(games)
-    summary = f"{len(games)} games: {len(st_games)} standalone, {len(pc_games)} pc, {len(both_games)} pc/standalone"
+    official_count = sum(1 for g in games if not is_community_game(g))
+    community_count = len(games) - official_count
+    summary = f"{len(games)} games: {official_count} official, {community_count} community"
 
-    embeds_body = build_embeds_body(games)
-    content_hash = compute_content_hash(embeds_body)
-
-    payload_embeds = copy.deepcopy(embeds_body)
-    payload_embeds[-1]["timestamp"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    payload = {
-        "username": "LibreHaptics Catalog",
-        "embeds": payload_embeds,
-    }
+    payload, content_hash = build_webhook_payload(games)
 
     if args.dry_run:
         print(json.dumps(payload, indent=2, ensure_ascii=False))

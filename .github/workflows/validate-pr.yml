@@ -2,29 +2,53 @@ name: Validate Catalog PR
 
 on:
   pull_request:
-    paths:
-      - "sources.json"
-      - "scripts/build_catalog.py"
+    branches: ["main"]
 
 permissions:
   contents: read
 
 jobs:
+  dco:
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: LibreHaptics/.github/.github/workflows/reusable-dco-check.yml@main
+
   validate:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Checkout PR
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Block manual edits to generated catalog files
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          CHANGED="$(git diff --name-only "origin/${BASE_REF}...HEAD")"
+          FORBIDDEN_RE='^(catalog\.json|standalone-games\.json|pcvr-games\.json|pc-games\.json|\.discord_sync_state\.json)$'
+          if printf '%s\n' "${CHANGED}" | grep -Eq "${FORBIDDEN_RE}"; then
+            echo "::error::PRs must not modify generated catalog or state files directly. Edit sources.json only."
+            printf '%s\n' "${CHANGED}" | grep -E "${FORBIDDEN_RE}" >&2
+            exit 1
+          fi
+          echo "No generated catalog files were modified."
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+
+      - name: Run catalog and Discord unit tests
+        run: python3 -B -m unittest discover -s tests -p "test_*.py" -v
 
       - name: Validate sources.json syntax
         run: python3 -m json.tool sources.json > /dev/null
 
-      - name: Dry-run catalog build
+      - name: Dry-run strict catalog build
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python3 scripts/build_catalog.py --dry-run --strict
+        run: python3 -B scripts/build_catalog.py --dry-run --strict

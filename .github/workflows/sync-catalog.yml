@@ -13,7 +13,7 @@ on:
       - ".github/workflows/sync-catalog.yml"
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: sync-catalog
@@ -22,19 +22,34 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout catalog
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
 
       - name: Build Schema v3 catalogs
+        id: build
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python3 scripts/build_catalog.py
+        run: |
+          set +e
+          python3 -B scripts/build_catalog.py
+          RC=$?
+          set -e
+          if [[ "${RC}" -eq 2 ]]; then
+            echo "tampered=true" >> "$GITHUB_OUTPUT"
+            echo "::warning::Community asset SHA-256 mismatch detected; preserved previous verified entries."
+          elif [[ "${RC}" -ne 0 ]]; then
+            exit "${RC}"
+          else
+            echo "tampered=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Sync supported games to Discord
         env:
@@ -42,9 +57,9 @@ jobs:
           DISCORD_GAMES_MESSAGE_ID: ${{ vars.DISCORD_GAMES_MESSAGE_ID }}
         run: |
           if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
-            python3 scripts/sync_discord.py --force
+            python3 -B scripts/sync_discord.py --force
           else
-            python3 scripts/sync_discord.py
+            python3 -B scripts/sync_discord.py
           fi
 
       - name: Commit updated catalog files
@@ -63,3 +78,9 @@ jobs:
           git add -- "${EXISTING[@]}"
           git commit -m "chore(catalog): sync game releases"
           git push
+
+      - name: Fail if community asset tampering was detected
+        if: ${{ steps.build.outputs.tampered == 'true' }}
+        run: |
+          echo "::error::Community asset SHA-256 mismatch detected! Previous verified catalog entries were preserved. Review the logs above."
+          exit 1

@@ -47,11 +47,13 @@
       "manifestPath": "librehaptics-mod.json"
     }
   ],
+  "communityRepositories": [],
   "packRepositories": [
     {
       "repo": "LibreHaptics/LibreHaptics-Packs",
       "branch": "main",
-      "indexPath": "librehaptics-packs.json"
+      "indexPath": "librehaptics-packs.json",
+      "disabled": true
     }
   ],
   "federatedManifests": []
