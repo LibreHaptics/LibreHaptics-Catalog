@@ -45,6 +45,166 @@
       "repo": "LibreHaptics/pc-CS2",
       "branch": "main",
       "manifestPath": "librehaptics-mod.json"
+    },
+    {
+      "repo": "Kiessar/librehaptics-mod-AlienRogueIncursion",
+      "branch": "main",
+      "manifestPath": "librehaptics-mod.json"
+    },
+    {
+      "repo": "Kiessar/librehaptics-mod-BrokenEdge",
+      "branch": "main",
+      "manifestPath": "librehaptics-mod.json"
+    },
+    {
+      "repo": "Kiessar/librehaptics-mod-ColdVR",
+      "branch": "main",
+      "manifestPath": "librehaptics-mod.json"
+    },
+    {
+      "repo": "Kiessar/librehaptics-mod-Deisim",
+      "branch": "main",
+      "manifestPath": "librehaptics-mod.json"
+    },
+    {
+      "repo": "Kiessar/librehaptics-mod-Demeo",
+      "branch": "main",
+      "manifestPath": "librehaptics-mod.json"
+    },
+    {
+      "repo": "Kiessar/librehaptics-mod-FishermansTale2",
+      "branch": "main",
+      "manifestPath": "librehaptics-mod.json"
+    },
+    {
+      "repo": "Kiessar/librehaptics-mod-GardenOfTheSea",
+      "branch": "main",
+      "manifestPath": "librehaptics-mod.json"
+    },
+    {
+      "repo": "Kiessar/librehaptics-mod-Grimlord",
+      "branch": "main",
+      "manifestPath": "librehaptics-mod.json"
+    },
+    {
+      "repo": "Kiessar/librehaptics-mod-IAmYourBeast",
+      "branch": "main",
+      "manifestPath": "librehaptics-mod.json"
+    },
+    {
+      "repo": "Kiessar/librehaptics-mod-IEYTD1",
+      "branch": "main",
+      "manifestPath": "librehaptics-mod.json"
+    },
+    {
+      "repo": "Kiessar/librehaptics-mod-IntoTheRadius2",
+      "branch": "main",
+      "manifestPath": "librehaptics-mod.json"
+    },
+    {
+      "repo": "Kiessar/librehaptics-mod-InvisibleHours",
+      "branch": "main",
+      "manifestPath": "librehaptics-mod.json"
+    },
+    {
+      "repo": "Kiessar/librehaptics-mod-KillItWithFireVR",
+      "branch": "main",
+      "manifestPath": "librehaptics-mod.json"
+    },
+    {
+      "repo": "Kiessar/librehaptics-mod-Maskmaker",
+      "branch": "main",
+      "manifestPath": "librehaptics-mod.json"
+    },
+    {
+      "repo": "Kiessar/librehaptics-mod-MetroAwakening",
+      "branch": "main",
+      "manifestPath": "librehaptics-mod.json"
+    },
+    {
+      "repo": "Kiessar/librehaptics-mod-MidnightWalk",
+      "branch": "main",
+      "manifestPath": "librehaptics-mod.json"
+    },
+    {
+      "repo": "Kiessar/librehaptics-mod-Morrigan",
+      "branch": "main",
+      "manifestPath": "librehaptics-mod.json"
+    },
+    {
+      "repo": "Kiessar/librehaptics-mod-PiratesVR",
+      "branch": "main",
+      "manifestPath": "librehaptics-mod.json"
+    },
+    {
+      "repo": "Kiessar/librehaptics-mod-RUSH",
+      "branch": "main",
+      "manifestPath": "librehaptics-mod.json"
+    },
+    {
+      "repo": "Kiessar/librehaptics-mod-RacketNx",
+      "branch": "main",
+      "manifestPath": "librehaptics-mod.json"
+    },
+    {
+      "repo": "Kiessar/librehaptics-mod-Reach",
+      "branch": "main",
+      "manifestPath": "librehaptics-mod.json"
+    },
+    {
+      "repo": "Kiessar/librehaptics-mod-Resist",
+      "branch": "main",
+      "manifestPath": "librehaptics-mod.json"
+    },
+    {
+      "repo": "Kiessar/librehaptics-mod-SpaceDockerVR",
+      "branch": "main",
+      "manifestPath": "librehaptics-mod.json"
+    },
+    {
+      "repo": "Kiessar/librehaptics-mod-SurvivingMarsPioneer",
+      "branch": "main",
+      "manifestPath": "librehaptics-mod.json"
+    },
+    {
+      "repo": "Kiessar/librehaptics-mod-TableOfTales",
+      "branch": "main",
+      "manifestPath": "librehaptics-mod.json"
+    },
+    {
+      "repo": "Kiessar/librehaptics-mod-Tentacular",
+      "branch": "main",
+      "manifestPath": "librehaptics-mod.json"
+    },
+    {
+      "repo": "Kiessar/librehaptics-mod-TownsmenVR",
+      "branch": "main",
+      "manifestPath": "librehaptics-mod.json"
+    },
+    {
+      "repo": "Kiessar/librehaptics-mod-UNDERDOGS",
+      "branch": "main",
+      "manifestPath": "librehaptics-mod.json"
+    },
+    {
+      "repo": "Kiessar/librehaptics-mod-UnLoopVR",
+      "branch": "main",
+      "manifestPath": "librehaptics-mod.json"
+    },
+    {
+      "repo": "Kiessar/librehaptics-mod-WeAreOne",
+      "branch": "main",
+      "manifestPath": "librehaptics-mod.json"
+    },
+    {
+      "repo": "Kiessar/librehaptics-mod-ZeroCaliberVR",
+      "branch": "main",
+      "manifestPath": "librehaptics-mod.json"
+    },
+    {
+      "repo": "Kiessar/librehaptics-mod-ZonaOrigin",
+      "branch": "main",
+      "manifestPath": "librehaptics-mod.json"
     }
   ],
   "packRepositories": [
