@@ -5,9 +5,9 @@
       "schemaVersion": 3,
       "id": "mod-BladeAndSorcery",
       "name": "Blade & Sorcery (Nomad / PCVR)",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "author": "LibreHaptics",
-      "description": "Full-body haptics for Blade & Sorcery (Nomad & PCVR). Feel directional hits and stabs, blade clashes, parries, bow draw, spells and telekinesis, holstering, low-health heartbeat, Focus, and swimming — with in-game Mod Options.",
+      "description": "Full-body haptics for Blade & Sorcery (Nomad & PCVR). Feel directional hits and stabs, blade clashes, parries, bow draw, spells and telekinesis, holstering, low-health heartbeat, Focus, and swimming, with in-game Mod Options.",
       "protocols": [
         "LH Native"
       ],
@@ -73,13 +73,13 @@
             "steps": [
               {
                 "kind": "mod_zip",
-                "fileName": "LibreHaptics-BladeAndSorcery-1.1.1.zip",
+                "fileName": "LibreHaptics-BladeAndSorcery-1.1.2.zip",
                 "assetPattern": "LibreHaptics-BladeAndSorcery-*.zip",
                 "targetPath": "BladeAndSorcery_Data/StreamingAssets/Mods",
                 "writeVersionMarker": true,
-                "downloadUrl": "https://github.com/LibreHaptics/mod-BladeAndSorcery/releases/download/v1.1.1/LibreHaptics-BladeAndSorcery-1.1.1.zip",
-                "sha256": "2d875b2394c1a5d46c6e8f6e7fa17d7ca4a5da63186a7839f4d9c74d1ae338b3",
-                "version": "1.1.1"
+                "downloadUrl": "https://github.com/LibreHaptics/mod-BladeAndSorcery/releases/download/v1.1.2/LibreHaptics-BladeAndSorcery-1.1.2.zip",
+                "sha256": "5f0cbf3bf7a083f96e5db62a203425078d6dd84ac9da9b4639c79212f9dbbd6e",
+                "version": "1.1.2"
               }
             ]
           },
