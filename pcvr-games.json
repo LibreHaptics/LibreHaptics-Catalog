@@ -92,7 +92,11 @@
             ]
           }
         }
-      }
+      },
+      "trustTier": "official",
+      "maturity": "stable",
+      "sourceRepo": "LibreHaptics/mod-BladeAndSorcery",
+      "sourceTag": "v1.1.2"
     },
     {
       "schemaVersion": 3,
@@ -233,7 +237,11 @@
             ]
           }
         }
-      }
+      },
+      "trustTier": "official",
+      "maturity": "stable",
+      "sourceRepo": "LibreHaptics/mod-Minecraft",
+      "sourceTag": "v1.1.2"
     }
   ]
 }
