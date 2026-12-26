@@ -32,6 +32,11 @@
       "manifestPath": "librehaptics-mod.json"
     },
     {
+      "repo": "LibreHaptics/standalone-BeatSaber",
+      "branch": "main",
+      "manifestPath": "librehaptics-mod.json"
+    },
+    {
       "repo": "LibreHaptics/mod-BladeAndSorcery",
       "branch": "main",
       "manifestPath": "librehaptics-mod.json"
