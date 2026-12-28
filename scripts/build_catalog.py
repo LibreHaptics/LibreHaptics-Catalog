@@ -427,6 +427,52 @@ def _validate_artifact_list(
         if "stripTopDirectory" in step and not isinstance(step["stripTopDirectory"], bool):
             _emit_metadata_issue(f"{repo}: {field_prefix}[{i}].stripTopDirectory must be a boolean", strict)
 
+        if "variants" in step and step["variants"] is not None:
+            variants = step["variants"]
+            if not isinstance(variants, list):
+                _emit_metadata_issue(f"{repo}: {field_prefix}[{i}].variants must be a list", strict)
+            else:
+                for vi, variant in enumerate(variants):
+                    vprefix = f"{field_prefix}[{i}].variants[{vi}]"
+                    if not isinstance(variant, dict):
+                        _emit_metadata_issue(f"{repo}: {vprefix} must be an object", strict)
+                        continue
+                    gvs = variant.get("gameVersions")
+                    if (
+                        not isinstance(gvs, list)
+                        or not gvs
+                        or not all(isinstance(v, str) and v.strip() and not _has_control_chars(v) for v in gvs)
+                    ):
+                        _emit_metadata_issue(
+                            f"{repo}: {vprefix}.gameVersions must be a non-empty list of non-empty strings",
+                            strict,
+                        )
+                    if "modLoader" in variant and variant["modLoader"] is not None:
+                        ml = variant["modLoader"]
+                        if not isinstance(ml, str) or not ml.strip() or _has_control_chars(ml):
+                            _emit_metadata_issue(
+                                f"{repo}: {vprefix}.modLoader must be a non-empty string",
+                                strict,
+                            )
+                    _validate_single_filename(variant.get("fileName"), f"{vprefix}.fileName", repo, strict)
+                    _validate_url_field(
+                        variant.get("downloadUrl"),
+                        f"{vprefix}.downloadUrl",
+                        repo,
+                        strict,
+                        require_https=is_community,
+                    )
+                    vsha = variant.get("sha256")
+                    if vsha is not None:
+                        if not isinstance(vsha, str) or (vsha.strip() and not SHA256_FULL_RE.fullmatch(vsha.strip())):
+                            _emit_metadata_issue(
+                                f"{repo}: {vprefix}.sha256 must be a 64-character hex digest",
+                                strict,
+                            )
+                    vpat = variant.get("assetPattern")
+                    if vpat is not None and not isinstance(vpat, str):
+                        _emit_metadata_issue(f"{repo}: {vprefix}.assetPattern must be a string", strict)
+
     return has_apk_step
 
 
@@ -848,6 +894,70 @@ def match_release_asset(
     return None
 
 
+def _resolve_single_artifact_target(
+    target: dict[str, Any],
+    assets: list[dict[str, Any]],
+    assets_by_name: dict[str, dict[str, Any]],
+    release_version: str,
+    repo: str,
+    tag_name: str,
+    strict: bool,
+    *,
+    pinned_sha256: dict[str, str] | None = None,
+    require_pinned_sha: bool = False,
+) -> None:
+    matched = match_release_asset(target, assets)
+    if matched is None:
+        msg = (
+            f"{repo}: no release asset matched pattern='{target.get('assetPattern')}' "
+            f"fileName='{target.get('fileName')}'"
+        )
+        if strict or require_pinned_sha:
+            raise RuntimeError(msg)
+        print(f"  [warn] {msg}", file=sys.stderr)
+        return
+
+    download_url = str(matched.get("browser_download_url") or "").strip()
+    if not _is_allowed_release_url(download_url, repo, tag_name):
+        msg = (
+            f"{repo}: rejected downloadUrl outside https://github.com/{repo}/releases/download/"
+            f"{tag_name}/: {download_url!r}"
+        )
+        raise RuntimeError(msg)
+
+    asset_name = str(matched["name"])
+    sha = extract_sha256(matched, assets_by_name)
+    if not sha or not SHA256_FULL_RE.fullmatch(sha):
+        msg = f"{repo}: missing SHA-256 for asset '{asset_name}'"
+        if strict or require_pinned_sha:
+            raise RuntimeError(msg)
+        print(f"  [warn] {msg}", file=sys.stderr)
+    elif pinned_sha256 is not None:
+        expected_raw = pinned_sha256.get(asset_name)
+        if expected_raw is None:
+            raise RuntimeError(
+                f"{repo}: missing pinned sha256 entry in sources.json for asset '{asset_name}'"
+            )
+        expected = str(expected_raw).strip().lower()
+        if not SHA256_FULL_RE.fullmatch(expected):
+            raise RuntimeError(
+                f"{repo}: invalid pinned sha256 for asset '{asset_name}': {expected_raw!r}"
+            )
+        if sha.lower() != expected:
+            raise TamperingError(
+                f"{repo}@{tag_name}: SHA-256 mismatch for '{asset_name}': "
+                f"pinned={expected}, actual={sha.lower()}"
+            )
+
+    target["fileName"] = asset_name
+    target["downloadUrl"] = download_url
+    if sha and SHA256_FULL_RE.fullmatch(sha):
+        target["sha256"] = sha.lower()
+
+    if release_version and not target.get("version"):
+        target["version"] = release_version
+
+
 def resolve_steps(
     steps: list[dict[str, Any]],
     assets: list[dict[str, Any]],
@@ -861,56 +971,32 @@ def resolve_steps(
     require_pinned_sha: bool = False,
 ) -> None:
     for step in steps:
-        matched = match_release_asset(step, assets)
-        if matched is None:
-            msg = (
-                f"{repo}: no release asset matched pattern='{step.get('assetPattern')}' "
-                f"fileName='{step.get('fileName')}'"
-            )
-            if strict or require_pinned_sha:
-                raise RuntimeError(msg)
-            print(f"  [warn] {msg}", file=sys.stderr)
-            continue
-
-        download_url = str(matched.get("browser_download_url") or "").strip()
-        if not _is_allowed_release_url(download_url, repo, tag_name):
-            msg = (
-                f"{repo}: rejected downloadUrl outside https://github.com/{repo}/releases/download/"
-                f"{tag_name}/: {download_url!r}"
-            )
-            raise RuntimeError(msg)
-
-        asset_name = str(matched["name"])
-        sha = extract_sha256(matched, assets_by_name)
-        if not sha or not SHA256_FULL_RE.fullmatch(sha):
-            msg = f"{repo}: missing SHA-256 for asset '{asset_name}'"
-            if strict or require_pinned_sha:
-                raise RuntimeError(msg)
-            print(f"  [warn] {msg}", file=sys.stderr)
-        elif pinned_sha256 is not None:
-            expected_raw = pinned_sha256.get(asset_name)
-            if expected_raw is None:
-                raise RuntimeError(
-                    f"{repo}: missing pinned sha256 entry in sources.json for asset '{asset_name}'"
-                )
-            expected = str(expected_raw).strip().lower()
-            if not SHA256_FULL_RE.fullmatch(expected):
-                raise RuntimeError(
-                    f"{repo}: invalid pinned sha256 for asset '{asset_name}': {expected_raw!r}"
-                )
-            if sha.lower() != expected:
-                raise TamperingError(
-                    f"{repo}@{tag_name}: SHA-256 mismatch for '{asset_name}': "
-                    f"pinned={expected}, actual={sha.lower()}"
-                )
-
-        step["fileName"] = asset_name
-        step["downloadUrl"] = download_url
-        if sha and SHA256_FULL_RE.fullmatch(sha):
-            step["sha256"] = sha.lower()
-
-        if release_version and not step.get("version"):
-            step["version"] = release_version
+        _resolve_single_artifact_target(
+            step,
+            assets,
+            assets_by_name,
+            release_version,
+            repo,
+            tag_name,
+            strict,
+            pinned_sha256=pinned_sha256,
+            require_pinned_sha=require_pinned_sha,
+        )
+        variants = step.get("variants")
+        if isinstance(variants, list):
+            for variant in variants:
+                if isinstance(variant, dict):
+                    _resolve_single_artifact_target(
+                        variant,
+                        assets,
+                        assets_by_name,
+                        release_version,
+                        repo,
+                        tag_name,
+                        strict,
+                        pinned_sha256=pinned_sha256,
+                        require_pinned_sha=require_pinned_sha,
+                    )
 
 
 def _apply_steps_resolution(
@@ -1017,6 +1103,42 @@ def _collect_steps(obj: dict[str, Any]) -> list[dict[str, Any]]:
     return collected
 
 
+def _find_previous_variant(
+    variant: dict[str, Any], prev_variants: list[dict[str, Any]]
+) -> dict[str, Any] | None:
+    pattern = str(variant.get("assetPattern") or "").strip()
+    file_name = str(variant.get("fileName") or "").strip().lower()
+    game_versions = tuple(
+        str(v).strip().lower() for v in (variant.get("gameVersions") or []) if str(v).strip()
+    )
+
+    if pattern:
+        for prev in prev_variants:
+            if str(prev.get("assetPattern") or "").strip() == pattern and prev.get("downloadUrl"):
+                return prev
+    if file_name:
+        for prev in prev_variants:
+            if str(prev.get("fileName") or "").strip().lower() == file_name and prev.get("downloadUrl"):
+                return prev
+    if game_versions:
+        for prev in prev_variants:
+            prev_gvs = tuple(
+                str(v).strip().lower() for v in (prev.get("gameVersions") or []) if str(v).strip()
+            )
+            if prev_gvs == game_versions and prev.get("downloadUrl"):
+                return prev
+    return None
+
+
+def _collect_variants(steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    collected: list[dict[str, Any]] = []
+    for step in steps:
+        variants = step.get("variants")
+        if isinstance(variants, list):
+            collected.extend(v for v in variants if isinstance(v, dict))
+    return collected
+
+
 def hydrate_offline_entry(entry: dict[str, Any], prev_entry: dict[str, Any] | None) -> None:
     if not isinstance(prev_entry, dict):
         return
@@ -1028,20 +1150,38 @@ def hydrate_offline_entry(entry: dict[str, Any], prev_entry: dict[str, Any] | No
     for t_spec in prev_targets.values():
         if isinstance(t_spec, dict):
             all_prev_steps.extend(_collect_steps(t_spec))
+    all_prev_variants = _collect_variants(all_prev_steps)
 
     def hydrate_list(steps: list[dict[str, Any]], preferred_prev: list[dict[str, Any]]) -> None:
+        preferred_variants = _collect_variants(preferred_prev)
         for step in steps:
-            if not isinstance(step, dict) or step.get("downloadUrl"):
+            if not isinstance(step, dict):
                 continue
-            matched = _find_previous_step(step, preferred_prev) or _find_previous_step(step, all_prev_steps)
-            if not matched:
-                continue
-            step["fileName"] = matched.get("fileName", step.get("fileName", ""))
-            step["downloadUrl"] = matched.get("downloadUrl", "")
-            if matched.get("sha256"):
-                step["sha256"] = matched["sha256"]
-            if matched.get("version") and not step.get("version"):
-                step["version"] = matched["version"]
+            if not step.get("downloadUrl"):
+                matched = _find_previous_step(step, preferred_prev) or _find_previous_step(step, all_prev_steps)
+                if matched:
+                    step["fileName"] = matched.get("fileName", step.get("fileName", ""))
+                    step["downloadUrl"] = matched.get("downloadUrl", "")
+                    if matched.get("sha256"):
+                        step["sha256"] = matched["sha256"]
+                    if matched.get("version") and not step.get("version"):
+                        step["version"] = matched["version"]
+            variants = step.get("variants")
+            if isinstance(variants, list):
+                for variant in variants:
+                    if not isinstance(variant, dict) or variant.get("downloadUrl"):
+                        continue
+                    vmatched = _find_previous_variant(variant, preferred_variants) or _find_previous_variant(
+                        variant, all_prev_variants
+                    )
+                    if not vmatched:
+                        continue
+                    variant["fileName"] = vmatched.get("fileName", variant.get("fileName", ""))
+                    variant["downloadUrl"] = vmatched.get("downloadUrl", "")
+                    if vmatched.get("sha256"):
+                        variant["sha256"] = vmatched["sha256"]
+                    if vmatched.get("version") and not variant.get("version"):
+                        variant["version"] = vmatched["version"]
 
     for tname, spec in cur_targets.items():
         if not isinstance(spec, dict):

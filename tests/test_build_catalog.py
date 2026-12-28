@@ -134,6 +134,62 @@ class OfficialModTests(unittest.TestCase):
                 strict=True,
             )
 
+    def test_official_mod_resolves_artifact_variants(self) -> None:
+        repo = "LibreHaptics/mod-Minecraft"
+        manifest = _make_manifest("mod-Minecraft", "Minecraft", "1.1.3", asset_pattern="lh-*+mc1.21.4.jar")
+        manifest["targets"]["pc"]["install"]["steps"][0]["fileName"] = "lh-1.1.3+mc1.21.4.jar"
+        manifest["targets"]["pc"]["install"]["steps"][0]["variants"] = [
+            {
+                "gameVersions": ["1.21.4"],
+                "fileName": "lh-1.1.3+mc1.21.4.jar",
+                "assetPattern": "lh-*+mc1.21.4.jar",
+                "downloadUrl": "",
+                "sha256": "",
+            },
+            {
+                "gameVersions": ["26.3"],
+                "fileName": "lh-1.1.3+mc26.3.jar",
+                "assetPattern": "lh-*+mc26.3.jar",
+                "downloadUrl": "",
+                "sha256": "",
+            },
+        ]
+        release = {
+            "tag_name": "v1.1.3",
+            "prerelease": False,
+            "draft": False,
+            "assets": [
+                {
+                    "name": "lh-1.1.3+mc1.21.4.jar",
+                    "browser_download_url": f"https://github.com/{repo}/releases/download/v1.1.3/lh-1.1.3+mc1.21.4.jar",
+                    "digest": f"sha256:{SHA_OFFICIAL}",
+                },
+                {
+                    "name": "lh-1.1.3+mc26.3.jar",
+                    "browser_download_url": f"https://github.com/{repo}/releases/download/v1.1.3/lh-1.1.3+mc26.3.jar",
+                    "digest": f"sha256:{SHA_GOOD}",
+                },
+            ],
+        }
+        routes = {
+            f"https://raw.githubusercontent.com/{repo}/main/librehaptics-mod.json": manifest,
+            f"https://api.github.com/repos/{repo}/releases/latest": release,
+        }
+        with _mock_http(routes):
+            entry = bc.resolve_mod_entry(
+                {"repo": repo, "branch": "main", "manifestPath": "librehaptics-mod.json"},
+                token=None,
+                strict=True,
+            )
+        variants = entry["targets"]["pc"]["install"]["steps"][0]["variants"]
+        self.assertEqual(variants[0]["sha256"], SHA_OFFICIAL)
+        self.assertEqual(variants[0]["version"], "1.1.3")
+        self.assertEqual(variants[1]["sha256"], SHA_GOOD)
+        self.assertEqual(
+            variants[1]["downloadUrl"],
+            f"https://github.com/{repo}/releases/download/v1.1.3/lh-1.1.3+mc26.3.jar",
+        )
+
 
 class CommunityModTests(unittest.TestCase):
     def test_community_stable_with_pinned_sha(self) -> None:
@@ -372,6 +428,73 @@ class CommunityModTests(unittest.TestCase):
             with self.subTest(label=label):
                 with self.assertRaises(RuntimeError):
                     bc.validate_manifest_security(payload, repo, is_community=True, strict=True)
+
+    def test_community_variants_enforce_pinned_sha_and_validate_fields(self) -> None:
+        repo = "Alice/mod-Variants"
+        manifest = _make_manifest("pc-Variants", "Variants Mod", "1.0.0", asset_pattern="Var-*+1.21.4.jar")
+        manifest["targets"]["pc"]["install"]["steps"][0]["fileName"] = "Var-1.0.0+1.21.4.jar"
+        manifest["targets"]["pc"]["install"]["steps"][0]["variants"] = [
+            {
+                "gameVersions": ["1.21.4"],
+                "fileName": "Var-1.0.0+1.21.4.jar",
+                "assetPattern": "Var-*+1.21.4.jar",
+            },
+            {
+                "gameVersions": ["26.3"],
+                "fileName": "Var-1.0.0+26.3.jar",
+                "assetPattern": "Var-*+26.3.jar",
+            },
+        ]
+        release = {
+            "tag_name": "v1.0.0",
+            "prerelease": False,
+            "draft": False,
+            "assets": [
+                {
+                    "name": "Var-1.0.0+1.21.4.jar",
+                    "browser_download_url": f"https://github.com/{repo}/releases/download/v1.0.0/Var-1.0.0+1.21.4.jar",
+                    "digest": f"sha256:{SHA_GOOD}",
+                },
+                {
+                    "name": "Var-1.0.0+26.3.jar",
+                    "browser_download_url": f"https://github.com/{repo}/releases/download/v1.0.0/Var-1.0.0+26.3.jar",
+                    "digest": f"sha256:{SHA_EVIL}",
+                },
+            ],
+        }
+        routes = {
+            f"https://api.github.com/repos/{repo}": {"private": False, "disabled": False, "license": {"spdx_id": "MIT"}},
+            f"https://raw.githubusercontent.com/{repo}/{VALID_COMMIT}/librehaptics-mod.json": manifest,
+            f"https://api.github.com/repos/{repo}/releases/tags/v1.0.0": release,
+        }
+        src = {
+            "repo": repo,
+            "tag": "v1.0.0",
+            "commit": VALID_COMMIT,
+            "manifestPath": "librehaptics-mod.json",
+            "maturity": "stable",
+            "sha256": {
+                "Var-1.0.0+1.21.4.jar": SHA_GOOD,
+                "Var-1.0.0+26.3.jar": SHA_OFFICIAL,
+            },
+        }
+        with _mock_http(routes):
+            with self.assertRaises(bc.TamperingError):
+                bc.resolve_community_entry(src, token=None, strict=True)
+
+        bad_empty_gv = _make_manifest("pc-BadVar", "Bad Variant")
+        bad_empty_gv["targets"]["pc"]["install"]["steps"][0]["variants"] = [
+            {"gameVersions": [], "fileName": "Mod-1.0.0.zip"}
+        ]
+        with self.assertRaisesRegex(RuntimeError, "gameVersions"):
+            bc.validate_manifest_security(bad_empty_gv, repo, is_community=True, strict=True)
+
+        bad_url_var = _make_manifest("pc-BadVarUrl", "Bad Variant URL")
+        bad_url_var["targets"]["pc"]["install"]["steps"][0]["variants"] = [
+            {"gameVersions": ["26.3"], "fileName": "Mod-1.0.0.zip", "downloadUrl": "http://evil.example/a.zip"}
+        ]
+        with self.assertRaises(RuntimeError):
+            bc.validate_manifest_security(bad_url_var, repo, is_community=True, strict=True)
 
 
 class MainWorkflowTests(unittest.TestCase):
