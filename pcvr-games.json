@@ -102,9 +102,9 @@
       "schemaVersion": 3,
       "id": "mod-Minecraft",
       "name": "Minecraft (QuestCraft / Vivecraft / Fabric)",
-      "version": "1.1.2",
+      "version": "1.1.3",
       "author": "LibreHaptics",
-      "description": "Full-body haptics for Minecraft 1.20.1–1.21.11 on QuestCraft, PCVR Vivecraft, and desktop Fabric. Feel directional damage, combat and shield blocks, bow draw, climbing, rowing, explosions, weather, and low-health heartbeat.",
+      "description": "Full-body haptics for Minecraft 1.20.1-1.21.11 and 26.1-26.4.1 on QuestCraft, PCVR Vivecraft, and desktop Fabric. Feel directional damage, combat and shield blocks, bow draw, climbing, rowing, Riptide launches, explosions, weather, and low-health heartbeat.",
       "protocols": [
         "LH Native"
       ],
@@ -143,7 +143,7 @@
           "modLoader": "fabric",
           "targetScope": "pcvr",
           "releaseUrl": "https://github.com/LibreHaptics/mod-Minecraft/releases",
-          "note": "Default step installs the Minecraft 1.21.4 Fabric + Vivecraft JAR. Matching JARs for 1.20.1, 1.20.4, 1.21.1, 1.21.4, 1.21.5, 1.21.8, and 1.21.11 are published alongside it in every GitHub Release.",
+          "note": "Default step installs the Minecraft 1.21.4 Fabric + Vivecraft JAR. Matching JARs for 1.20.1, 1.20.4, 1.21.1, 1.21.4, 1.21.5, 1.21.8, 1.21.10, 1.21.11, 26.1.2, 26.2, 26.3, and 26.4.1 are published alongside it in every GitHub Release.",
           "detection": {
             "matchMode": "all",
             "versionSource": "file_name",
@@ -161,14 +161,14 @@
             "steps": [
               {
                 "kind": "mod_file",
-                "fileName": "librehaptics-minecraft-1.1.2+mc1.21.4.jar",
+                "fileName": "librehaptics-minecraft-1.1.3+mc1.21.4.jar",
                 "assetPattern": "librehaptics-minecraft-*+mc1.21.4.jar",
                 "targetPath": "mods",
                 "replacePrefix": "librehaptics-minecraft-",
                 "writeVersionMarker": true,
-                "downloadUrl": "https://github.com/LibreHaptics/mod-Minecraft/releases/download/v1.1.2/librehaptics-minecraft-1.1.2%2Bmc1.21.4.jar",
-                "sha256": "c3b3b6884c52137dcff81b13798d485e905d07c571aefa5051324cd3f7d64bfe",
-                "version": "1.1.2"
+                "downloadUrl": "https://github.com/LibreHaptics/mod-Minecraft/releases/download/v1.1.3/librehaptics-minecraft-1.1.3%2Bmc1.21.4.jar",
+                "sha256": "77a96a25712a60ccd736728f6528996b7d508fdf485b94a0241777dd121063bf",
+                "version": "1.1.3"
               }
             ]
           },
@@ -192,7 +192,7 @@
           "modLoader": "fabric",
           "targetScope": "pc-flat",
           "releaseUrl": "https://github.com/LibreHaptics/mod-Minecraft/releases",
-          "note": "PC Flat mode (Minecraft Java + Fabric, Vivecraft optional — automatic flatscreen fallback). Default step installs the 1.21.4 JAR; matching JARs for 1.20.1, 1.20.4, 1.21.1, 1.21.4, 1.21.5, 1.21.8, and 1.21.11 are attached to every GitHub Release.",
+          "note": "PC Flat mode (Minecraft Java + Fabric, Vivecraft optional - automatic flatscreen fallback). Default step installs the 1.21.4 JAR; matching JARs for 1.20.1, 1.20.4, 1.21.1, 1.21.4, 1.21.5, 1.21.8, 1.21.10, 1.21.11, 26.1.2, 26.2, 26.3, and 26.4.1 are attached to every GitHub Release.",
           "detection": {
             "matchMode": "all",
             "versionSource": "file_name",
@@ -210,14 +210,14 @@
             "steps": [
               {
                 "kind": "mod_file",
-                "fileName": "librehaptics-minecraft-1.1.2+mc1.21.4.jar",
+                "fileName": "librehaptics-minecraft-1.1.3+mc1.21.4.jar",
                 "assetPattern": "librehaptics-minecraft-*+mc1.21.4.jar",
                 "targetPath": "mods",
                 "replacePrefix": "librehaptics-minecraft-",
                 "writeVersionMarker": true,
-                "downloadUrl": "https://github.com/LibreHaptics/mod-Minecraft/releases/download/v1.1.2/librehaptics-minecraft-1.1.2%2Bmc1.21.4.jar",
-                "sha256": "c3b3b6884c52137dcff81b13798d485e905d07c571aefa5051324cd3f7d64bfe",
-                "version": "1.1.2"
+                "downloadUrl": "https://github.com/LibreHaptics/mod-Minecraft/releases/download/v1.1.3/librehaptics-minecraft-1.1.3%2Bmc1.21.4.jar",
+                "sha256": "77a96a25712a60ccd736728f6528996b7d508fdf485b94a0241777dd121063bf",
+                "version": "1.1.3"
               }
             ]
           },
@@ -241,7 +241,7 @@
       "trustTier": "official",
       "maturity": "stable",
       "sourceRepo": "LibreHaptics/mod-Minecraft",
-      "sourceTag": "v1.1.2"
+      "sourceTag": "v1.1.3"
     }
   ]
 }
